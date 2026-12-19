@@ -1,0 +1,602 @@
+{
+  "dev": {
+    "seconds": [
+      0.012070799944922328,
+      0.010406100074760616,
+      0.011417600093409419
+    ],
+    "rows": 1040,
+    "rows_per_second": 91087,
+    "financial": {
+      "PAYMENT": 2262230472,
+      "REFUND": 860852982,
+      "partial_count": 93,
+      "multi_refund_txns": 14,
+      "duplicates": 18,
+      "gross_payment": 2002008761,
+      "refund": 640850638,
+      "fee": 3550622,
+      "tax": 639129,
+      "net_amount": 1356968372,
+      "credits": 1349628237,
+      "ABSTAIN": 400022122,
+      "EXCEPTION": 31056723
+    },
+    "score": {
+      "abstention": {
+        "correct_refusals": 8,
+        "count": 18,
+        "missed_resolutions": 10
+      },
+      "allocations": {
+        "f1": 0.975,
+        "false_negatives": 20,
+        "false_positives": 0,
+        "precision": 1.0,
+        "recall": 0.9512195121951219,
+        "true_positives": 390
+      },
+      "correct_cases": 90,
+      "exception_categories": {
+        "BANK_CREDIT_DUPLICATE": {
+          "false_negatives": 0,
+          "false_positives": 0,
+          "precision": 1.0,
+          "predicted": 3,
+          "recall": 1.0,
+          "support": 3,
+          "true_positives": 3
+        },
+        "BANK_CREDIT_MISSING": {
+          "false_negatives": 0,
+          "false_positives": 0,
+          "precision": 1.0,
+          "predicted": 4,
+          "recall": 1.0,
+          "support": 4,
+          "true_positives": 4
+        },
+        "CAPTURED_UNSETTLED": {
+          "false_negatives": 0,
+          "false_positives": 0,
+          "precision": 1.0,
+          "predicted": 6,
+          "recall": 1.0,
+          "support": 6,
+          "true_positives": 6
+        },
+        "FEE_TAX_VARIANCE": {
+          "false_negatives": 0,
+          "false_positives": 0,
+          "precision": 1.0,
+          "predicted": 6,
+          "recall": 1.0,
+          "support": 6,
+          "true_positives": 6
+        }
+      },
+      "exception_confusion": {
+        "BANK_CREDIT_DUPLICATE": {
+          "BANK_CREDIT_DUPLICATE": 3
+        },
+        "BANK_CREDIT_MISSING": {
+          "BANK_CREDIT_MISSING": 4
+        },
+        "CAPTURED_UNSETTLED": {
+          "CAPTURED_UNSETTLED": 6
+        },
+        "FEE_TAX_VARIANCE": {
+          "FEE_TAX_VARIANCE": 6
+        }
+      },
+      "false_match_rate": 0.0,
+      "no_action": {
+        "false_positive_rate": 0.0,
+        "false_positives": 0,
+        "support": 5
+      },
+      "outcome_accuracy": 0.9,
+      "per_scenario": {
+        "AMBIGUOUS_REFUND": {
+          "correct": 8,
+          "total": 8
+        },
+        "BANK_CREDIT_DUPLICATE": {
+          "correct": 3,
+          "total": 3
+        },
+        "BANK_CREDIT_MISSING": {
+          "correct": 4,
+          "total": 4
+        },
+        "CAPTURED_UNSETTLED": {
+          "correct": 6,
+          "total": 6
+        },
+        "CONTESTED_REFUND": {
+          "correct": 14,
+          "total": 14
+        },
+        "CORROBORATED_REFUND": {
+          "correct": 10,
+          "total": 10
+        },
+        "DESCRIBED_REFUND": {
+          "correct": 0,
+          "total": 10
+        },
+        "DUPLICATE_DETAIL_EXPORT": {
+          "correct": 9,
+          "total": 9
+        },
+        "FEE_TAX_VARIANCE": {
+          "correct": 6,
+          "total": 6
+        },
+        "NOT_SETTLEABLE": {
+          "correct": 5,
+          "total": 5
+        },
+        "REFUND_LATER_CYCLE": {
+          "correct": 9,
+          "total": 9
+        },
+        "STRAIGHT_THROUGH": {
+          "correct": 16,
+          "total": 16
+        }
+      },
+      "total_cases": 100
+    }
+  },
+  "large": {
+    "seconds": [
+      0.04020899999886751,
+      0.040886999922804534,
+      0.040614499943330884
+    ],
+    "rows": 4172,
+    "rows_per_second": 102722,
+    "financial": {
+      "PAYMENT": 6004488515,
+      "REFUND": 1831790434,
+      "partial_count": 215,
+      "multi_refund_txns": 30,
+      "duplicates": 64,
+      "gross_payment": 5235467241,
+      "refund": 1501786599,
+      "fee": 19880888,
+      "tax": 3578652,
+      "net_amount": 3710221102,
+      "credits": 3607326657,
+      "EXCEPTION": 373506548,
+      "ABSTAIN": 960045456
+    },
+    "score": {
+      "abstention": {
+        "correct_refusals": 16,
+        "count": 40,
+        "missed_resolutions": 24
+      },
+      "allocations": {
+        "f1": 0.9857482185273159,
+        "false_negatives": 48,
+        "false_positives": 0,
+        "precision": 1.0,
+        "recall": 0.9718969555035128,
+        "true_positives": 1660
+      },
+      "correct_cases": 376,
+      "exception_categories": {
+        "BANK_CREDIT_DUPLICATE": {
+          "false_negatives": 0,
+          "false_positives": 0,
+          "precision": 1.0,
+          "predicted": 8,
+          "recall": 1.0,
+          "support": 8,
+          "true_positives": 8
+        },
+        "BANK_CREDIT_MISSING": {
+          "false_negatives": 0,
+          "false_positives": 0,
+          "precision": 1.0,
+          "predicted": 12,
+          "recall": 1.0,
+          "support": 12,
+          "true_positives": 12
+        },
+        "CAPTURED_UNSETTLED": {
+          "false_negatives": 0,
+          "false_positives": 0,
+          "precision": 1.0,
+          "predicted": 24,
+          "recall": 1.0,
+          "support": 24,
+          "true_positives": 24
+        },
+        "FEE_TAX_VARIANCE": {
+          "false_negatives": 0,
+          "false_positives": 0,
+          "precision": 1.0,
+          "predicted": 16,
+          "recall": 1.0,
+          "support": 16,
+          "true_positives": 16
+        }
+      },
+      "exception_confusion": {
+        "BANK_CREDIT_DUPLICATE": {
+          "BANK_CREDIT_DUPLICATE": 8
+        },
+        "BANK_CREDIT_MISSING": {
+          "BANK_CREDIT_MISSING": 12
+        },
+        "CAPTURED_UNSETTLED": {
+          "CAPTURED_UNSETTLED": 24
+        },
+        "FEE_TAX_VARIANCE": {
+          "FEE_TAX_VARIANCE": 16
+        }
+      },
+      "false_match_rate": 0.0,
+      "no_action": {
+        "false_positive_rate": 0.0,
+        "false_positives": 0,
+        "support": 24
+      },
+      "outcome_accuracy": 0.94,
+      "per_scenario": {
+        "AMBIGUOUS_REFUND": {
+          "correct": 16,
+          "total": 16
+        },
+        "BANK_CREDIT_DUPLICATE": {
+          "correct": 8,
+          "total": 8
+        },
+        "BANK_CREDIT_MISSING": {
+          "correct": 12,
+          "total": 12
+        },
+        "CAPTURED_UNSETTLED": {
+          "correct": 24,
+          "total": 24
+        },
+        "CONTESTED_REFUND": {
+          "correct": 32,
+          "total": 32
+        },
+        "CORROBORATED_REFUND": {
+          "correct": 24,
+          "total": 24
+        },
+        "DESCRIBED_REFUND": {
+          "correct": 0,
+          "total": 24
+        },
+        "DUPLICATE_DETAIL_EXPORT": {
+          "correct": 32,
+          "total": 32
+        },
+        "FEE_TAX_VARIANCE": {
+          "correct": 16,
+          "total": 16
+        },
+        "NOT_SETTLEABLE": {
+          "correct": 24,
+          "total": 24
+        },
+        "REFUND_LATER_CYCLE": {
+          "correct": 40,
+          "total": 40
+        },
+        "STRAIGHT_THROUGH": {
+          "correct": 148,
+          "total": 148
+        }
+      },
+      "total_cases": 400
+    }
+  },
+  "primary": {
+    "seconds": [
+      0.010496000060811639,
+      0.009930499945767224,
+      0.00993719999678433
+    ],
+    "rows": 1047,
+    "rows_per_second": 105362,
+    "financial": {
+      "PAYMENT": 1659726359,
+      "REFUND": 450836851,
+      "partial_count": 53,
+      "multi_refund_txns": 7,
+      "duplicates": 16,
+      "gross_payment": 1470856125,
+      "refund": 400836332,
+      "fee": 7614604,
+      "tax": 1370653,
+      "net_amount": 1061034536,
+      "credits": 1070144475,
+      "EXCEPTION": 89802762,
+      "ABSTAIN": 240011244
+    },
+    "score": {
+      "abstention": {
+        "correct_refusals": 4,
+        "count": 10,
+        "missed_resolutions": 6
+      },
+      "allocations": {
+        "f1": 0.9858823529411764,
+        "false_negatives": 12,
+        "false_positives": 0,
+        "precision": 1.0,
+        "recall": 0.9721577726218097,
+        "true_positives": 419
+      },
+      "correct_cases": 94,
+      "exception_categories": {
+        "BANK_CREDIT_DUPLICATE": {
+          "false_negatives": 0,
+          "false_positives": 0,
+          "precision": 1.0,
+          "predicted": 2,
+          "recall": 1.0,
+          "support": 2,
+          "true_positives": 2
+        },
+        "BANK_CREDIT_MISSING": {
+          "false_negatives": 0,
+          "false_positives": 0,
+          "precision": 1.0,
+          "predicted": 3,
+          "recall": 1.0,
+          "support": 3,
+          "true_positives": 3
+        },
+        "CAPTURED_UNSETTLED": {
+          "false_negatives": 0,
+          "false_positives": 0,
+          "precision": 1.0,
+          "predicted": 6,
+          "recall": 1.0,
+          "support": 6,
+          "true_positives": 6
+        },
+        "FEE_TAX_VARIANCE": {
+          "false_negatives": 0,
+          "false_positives": 0,
+          "precision": 1.0,
+          "predicted": 4,
+          "recall": 1.0,
+          "support": 4,
+          "true_positives": 4
+        }
+      },
+      "exception_confusion": {
+        "BANK_CREDIT_DUPLICATE": {
+          "BANK_CREDIT_DUPLICATE": 2
+        },
+        "BANK_CREDIT_MISSING": {
+          "BANK_CREDIT_MISSING": 3
+        },
+        "CAPTURED_UNSETTLED": {
+          "CAPTURED_UNSETTLED": 6
+        },
+        "FEE_TAX_VARIANCE": {
+          "FEE_TAX_VARIANCE": 4
+        }
+      },
+      "false_match_rate": 0.0,
+      "no_action": {
+        "false_positive_rate": 0.0,
+        "false_positives": 0,
+        "support": 6
+      },
+      "outcome_accuracy": 0.94,
+      "per_scenario": {
+        "AMBIGUOUS_REFUND": {
+          "correct": 4,
+          "total": 4
+        },
+        "BANK_CREDIT_DUPLICATE": {
+          "correct": 2,
+          "total": 2
+        },
+        "BANK_CREDIT_MISSING": {
+          "correct": 3,
+          "total": 3
+        },
+        "CAPTURED_UNSETTLED": {
+          "correct": 6,
+          "total": 6
+        },
+        "CONTESTED_REFUND": {
+          "correct": 8,
+          "total": 8
+        },
+        "CORROBORATED_REFUND": {
+          "correct": 6,
+          "total": 6
+        },
+        "DESCRIBED_REFUND": {
+          "correct": 0,
+          "total": 6
+        },
+        "DUPLICATE_DETAIL_EXPORT": {
+          "correct": 8,
+          "total": 8
+        },
+        "FEE_TAX_VARIANCE": {
+          "correct": 4,
+          "total": 4
+        },
+        "NOT_SETTLEABLE": {
+          "correct": 6,
+          "total": 6
+        },
+        "REFUND_LATER_CYCLE": {
+          "correct": 10,
+          "total": 10
+        },
+        "STRAIGHT_THROUGH": {
+          "correct": 37,
+          "total": 37
+        }
+      },
+      "total_cases": 100
+    }
+  },
+  "stress": {
+    "seconds": [
+      0.010968300048261881,
+      0.013195600011385977,
+      0.01054439996369183
+    ],
+    "rows": 1058,
+    "rows_per_second": 96460,
+    "financial": {
+      "PAYMENT": 2281224991,
+      "REFUND": 800708383,
+      "partial_count": 86,
+      "multi_refund_txns": 14,
+      "duplicates": 20,
+      "gross_payment": 2051129504,
+      "refund": 640706670,
+      "fee": 6807239,
+      "tax": 1225320,
+      "net_amount": 1402390275,
+      "credits": 1390375716,
+      "EXCEPTION": 80257912,
+      "ABSTAIN": 400017116
+    },
+    "score": {
+      "abstention": {
+        "correct_refusals": 6,
+        "count": 16,
+        "missed_resolutions": 10
+      },
+      "allocations": {
+        "f1": 0.9760765550239234,
+        "false_negatives": 20,
+        "false_positives": 0,
+        "precision": 1.0,
+        "recall": 0.9532710280373832,
+        "true_positives": 408
+      },
+      "correct_cases": 90,
+      "exception_categories": {
+        "BANK_CREDIT_DUPLICATE": {
+          "false_negatives": 0,
+          "false_positives": 0,
+          "precision": 1.0,
+          "predicted": 5,
+          "recall": 1.0,
+          "support": 5,
+          "true_positives": 5
+        },
+        "BANK_CREDIT_MISSING": {
+          "false_negatives": 0,
+          "false_positives": 0,
+          "precision": 1.0,
+          "predicted": 7,
+          "recall": 1.0,
+          "support": 7,
+          "true_positives": 7
+        },
+        "CAPTURED_UNSETTLED": {
+          "false_negatives": 0,
+          "false_positives": 0,
+          "precision": 1.0,
+          "predicted": 7,
+          "recall": 1.0,
+          "support": 7,
+          "true_positives": 7
+        },
+        "FEE_TAX_VARIANCE": {
+          "false_negatives": 0,
+          "false_positives": 0,
+          "precision": 1.0,
+          "predicted": 8,
+          "recall": 1.0,
+          "support": 8,
+          "true_positives": 8
+        }
+      },
+      "exception_confusion": {
+        "BANK_CREDIT_DUPLICATE": {
+          "BANK_CREDIT_DUPLICATE": 5
+        },
+        "BANK_CREDIT_MISSING": {
+          "BANK_CREDIT_MISSING": 7
+        },
+        "CAPTURED_UNSETTLED": {
+          "CAPTURED_UNSETTLED": 7
+        },
+        "FEE_TAX_VARIANCE": {
+          "FEE_TAX_VARIANCE": 8
+        }
+      },
+      "false_match_rate": 0.0,
+      "no_action": {
+        "false_positive_rate": 0.0,
+        "false_positives": 0,
+        "support": 3
+      },
+      "outcome_accuracy": 0.9,
+      "per_scenario": {
+        "AMBIGUOUS_REFUND": {
+          "correct": 6,
+          "total": 6
+        },
+        "BANK_CREDIT_DUPLICATE": {
+          "correct": 5,
+          "total": 5
+        },
+        "BANK_CREDIT_MISSING": {
+          "correct": 7,
+          "total": 7
+        },
+        "CAPTURED_UNSETTLED": {
+          "correct": 7,
+          "total": 7
+        },
+        "CONTESTED_REFUND": {
+          "correct": 14,
+          "total": 14
+        },
+        "CORROBORATED_REFUND": {
+          "correct": 10,
+          "total": 10
+        },
+        "DESCRIBED_REFUND": {
+          "correct": 0,
+          "total": 10
+        },
+        "DUPLICATE_DETAIL_EXPORT": {
+          "correct": 10,
+          "total": 10
+        },
+        "FEE_TAX_VARIANCE": {
+          "correct": 8,
+          "total": 8
+        },
+        "NOT_SETTLEABLE": {
+          "correct": 3,
+          "total": 3
+        },
+        "REFUND_LATER_CYCLE": {
+          "correct": 10,
+          "total": 10
+        },
+        "STRAIGHT_THROUGH": {
+          "correct": 10,
+          "total": 10
+        }
+      },
+      "total_cases": 100
+    }
+  }
+}

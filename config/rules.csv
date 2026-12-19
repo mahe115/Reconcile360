@@ -1,0 +1,16 @@
+﻿id,category,severity,department,hours,threshold,source,action,active
+REC-001,DUPLICATE_PAYMENT,High,Payments,24,0,orders,Confirm extra capture with gateway,1
+REC-002,EXCESS_REFUND,Critical,Payments,8,0,orders,Review cumulative refunds before further credits,1
+REC-003,MISSING_PAYMENT,High,Collections,24,0,orders,Check payment attempts and collection,1
+REC-004,MISSING_INVOICE,Medium,Billing,48,0,orders,Verify invoice dispatch,1
+REC-005,DELAYED_SETTLEMENT,Medium,Treasury,48,4,settlements,Confirm clearing calendar and escalation,1
+REC-006,FEE_TAX_VARIANCE,Medium,Finance,48,0,engine,Compare tariff and GST with statement,1
+REC-007,INVALID_REFERENCE,High,Payments,24,0,orders,Trace original transaction reference,1
+REC-008,SETTLEMENT_DELTA,High,Treasury,24,0,settlements,Reconcile difference against bank,1
+REC-009,UNMATCHED_CREDIT,High,Treasury,24,0,bank,Request remittance advice,1
+REC-010,INVENTORY_VARIANCE,Medium,Fulfilment,48,0,orders,Verify shipment movements,1
+REC-011,CANCELLED_PAID,High,Payments,24,0,orders,Check cancellation refund,1
+REC-012,BANK_CREDIT_MISSING,High,Treasury,24,0,engine,Confirm bank posting,1
+REC-013,BANK_CREDIT_DUPLICATE,High,Treasury,24,0,engine,Investigate surplus credit,1
+REC-014,CAPTURED_UNSETTLED,High,Treasury,24,0,engine,Trace settlement batch,1
+REC-015,AMBIGUOUS_REFUND,Review,Payments,72,0,engine,Inspect refund evidence without forcing allocation,1

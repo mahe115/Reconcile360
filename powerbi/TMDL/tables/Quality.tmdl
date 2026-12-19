@@ -1,0 +1,44 @@
+table Quality
+
+	measure 'Accepted rate' = DIVIDE(SUM(Quality[accepted]),SUM(Quality[received]))
+		formatString: 0.00%
+
+	measure 'Duplicate rows' = SUM(Quality[repeats])
+		formatString: #,0
+
+	measure 'Rejected rows' = SUM(Quality[rejected])
+		formatString: #,0
+
+	column batch
+		dataType: string
+		summarizeBy: none
+		sourceColumn: batch
+
+	column source
+		dataType: string
+		summarizeBy: none
+		sourceColumn: source
+
+	column received
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: received
+
+	column accepted
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: accepted
+
+	column repeats
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: repeats
+
+	column rejected
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: rejected
+
+	partition Quality = m
+		mode: import
+		source = Sql.Database("(localdb)\Reconcile360","Reconcile360DW",[Query="SELECT [batch],[source],[received],[accepted],[repeats],[rejected] FROM audit.DataQualityResults"])

@@ -1,0 +1,36 @@
+table Batches
+
+	measure 'Load ms' = SUM(Batches[elapsed_ms])
+		formatString: #,0
+
+	measure 'Successful loads' = COUNTROWS(Batches)
+		formatString: #,0
+
+	measure 'Pipeline success' = DIVIDE([Successful loads],[Successful loads]+[Failed loads])
+		formatString: 0.00%
+
+	measure 'Period label' = "Reconcile360 | " & SELECTEDVALUE(Batches[batch],"All batches")
+
+	column batch
+		dataType: string
+		summarizeBy: none
+		sourceColumn: batch
+
+	column started
+		dataType: string
+		summarizeBy: none
+		sourceColumn: started
+
+	column events
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: events
+
+	column elapsed_ms
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: elapsed_ms
+
+	partition Batches = m
+		mode: import
+		source = Sql.Database("(localdb)\Reconcile360","Reconcile360DW",[Query="SELECT [batch],[started],[events],[elapsed_ms] FROM audit.PipelineRuns"])

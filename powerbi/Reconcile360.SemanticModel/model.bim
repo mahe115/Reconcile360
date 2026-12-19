@@ -1,0 +1,653 @@
+{
+  "name": "Reconcile360",
+  "compatibilityLevel": 1600,
+  "model": {
+    "culture": "en-US",
+    "tables": [
+      {
+        "name": "Batches",
+        "columns": [
+          {
+            "name": "batch",
+            "sourceColumn": "batch",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "started",
+            "sourceColumn": "started",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "events",
+            "sourceColumn": "events",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "elapsed_ms",
+            "sourceColumn": "elapsed_ms",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          }
+        ],
+        "measures": [
+          {
+            "name": "Load ms",
+            "expression": "SUM(Batches[elapsed_ms])",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Successful loads",
+            "expression": "COUNTROWS(Batches)",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Pipeline success",
+            "expression": "DIVIDE([Successful loads],[Successful loads]+[Failed loads])",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "Period label",
+            "expression": "\"Reconcile360 | \" & SELECTEDVALUE(Batches[batch],\"All batches\")"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Batches",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": "Sql.Database(\"(localdb)\\Reconcile360\",\"Reconcile360DW\",[Query=\"SELECT [batch],[started],[events],[elapsed_ms] FROM audit.PipelineRuns\"])"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Payments",
+        "columns": [
+          {
+            "name": "batch",
+            "sourceColumn": "batch",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "id",
+            "sourceColumn": "id",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "order_key",
+            "sourceColumn": "order_key",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "occurred",
+            "sourceColumn": "occurred",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "channel",
+            "sourceColumn": "channel",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "merchant",
+            "sourceColumn": "merchant",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "amount",
+            "sourceColumn": "amount",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "status",
+            "sourceColumn": "status",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "matched",
+            "sourceColumn": "matched",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          }
+        ],
+        "measures": [
+          {
+            "name": "Attempted INR",
+            "expression": "DIVIDE(SUM(Payments[amount]),100)",
+            "formatString": "#,0.00"
+          },
+          {
+            "name": "Attempts",
+            "expression": "COUNTROWS(Payments)",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Linked",
+            "expression": "SUM(Payments[matched])",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Unlinked",
+            "expression": "[Attempts] - [Linked]",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Success rate",
+            "expression": "DIVIDE(CALCULATE([Attempts],Payments[status] IN {\"CAPTURED\",\"PROCESSED\"}),[Attempts])",
+            "formatString": "0.00%"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Payments",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": "Sql.Database(\"(localdb)\\Reconcile360\",\"Reconcile360DW\",[Query=\"SELECT [batch],[id],[order_key],LEFT([occurred],7) AS [occurred],[channel],[merchant],[amount],[status],[matched] FROM analytics.Payments\"])"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Cases",
+        "columns": [
+          {
+            "name": "batch",
+            "sourceColumn": "batch",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "id",
+            "sourceColumn": "id",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "outcome",
+            "sourceColumn": "outcome",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "category",
+            "sourceColumn": "category",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "amount",
+            "sourceColumn": "amount",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          }
+        ],
+        "measures": [
+          {
+            "name": "Case count",
+            "expression": "COUNTROWS('Cases')",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Reconciled share",
+            "expression": "DIVIDE(CALCULATE([Case count],'Cases'[outcome]=\"RECONCILED\"),[Case count])",
+            "formatString": "0.00%"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Cases",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": "Sql.Database(\"(localdb)\\Reconcile360\",\"Reconcile360DW\",[Query=\"SELECT [batch],[id],[outcome],[category],[amount] FROM gold.FactReconciliation\"])"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Issues",
+        "columns": [
+          {
+            "name": "batch",
+            "sourceColumn": "batch",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "id",
+            "sourceColumn": "id",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "category",
+            "sourceColumn": "category",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "severity",
+            "sourceColumn": "severity",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "department",
+            "sourceColumn": "department",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "merchant",
+            "sourceColumn": "merchant",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "exposure",
+            "sourceColumn": "exposure",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "unallocated",
+            "sourceColumn": "unallocated",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "state",
+            "sourceColumn": "state",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "created",
+            "sourceColumn": "created",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "deadline",
+            "sourceColumn": "deadline",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "loss",
+            "sourceColumn": "loss",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "recovered",
+            "sourceColumn": "recovered",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "age_hours",
+            "sourceColumn": "age_hours",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "breach",
+            "sourceColumn": "breach",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "cause",
+            "sourceColumn": "cause",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "resolved",
+            "sourceColumn": "resolved",
+            "dataType": "string",
+            "summarizeBy": "none"
+          }
+        ],
+        "measures": [
+          {
+            "name": "Exposure INR",
+            "expression": "DIVIDE(SUM(Issues[exposure]),100)",
+            "formatString": "#,0.00"
+          },
+          {
+            "name": "Loss INR",
+            "expression": "DIVIDE(SUM(Issues[loss]),100)",
+            "formatString": "#,0.00"
+          },
+          {
+            "name": "Recovered INR",
+            "expression": "DIVIDE(SUM(Issues[recovered]),100)",
+            "formatString": "#,0.00"
+          },
+          {
+            "name": "Unallocated INR",
+            "expression": "DIVIDE(SUM(Issues[unallocated]),100)",
+            "formatString": "#,0.00"
+          },
+          {
+            "name": "Issue count",
+            "expression": "COUNTROWS(Issues)",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Open issues",
+            "expression": "CALCULATE([Issue count],ISBLANK(Issues[resolved]))",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Average hours",
+            "expression": "AVERAGE(Issues[age_hours])",
+            "formatString": "#,0.00"
+          },
+          {
+            "name": "Breaches",
+            "expression": "SUM(Issues[breach])",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Pareto share",
+            "expression": "VAR CurrentValue = [Exposure INR] RETURN DIVIDE(SUMX(FILTER(ALLSELECTED(Issues[category]),[Exposure INR]>=CurrentValue),[Exposure INR]),CALCULATE([Exposure INR],ALLSELECTED(Issues[category])))",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "Resolution count",
+            "expression": "CALCULATE([Issue count],NOT ISBLANK(Issues[resolved]))",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Refund flags",
+            "expression": "CALCULATE([Issue count],Issues[category]=\"EXCESS_REFUND\")",
+            "formatString": "#,0"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Issues",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": "Sql.Database(\"(localdb)\\Reconcile360\",\"Reconcile360DW\",[Query=\"SELECT [batch],[id],[category],[severity],[department],[merchant],[exposure],[unallocated],[state],[created],[deadline],[loss],[recovered],[age_hours],[breach],[cause],LEFT([resolved],7) AS [resolved] FROM analytics.Operations\"])"
+            }
+          }
+        ]
+      },
+      {
+        "name": "BankControl",
+        "columns": [
+          {
+            "name": "batch",
+            "sourceColumn": "batch",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "id",
+            "sourceColumn": "id",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "settled",
+            "sourceColumn": "settled",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "net",
+            "sourceColumn": "net",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "delta",
+            "sourceColumn": "delta",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "credits",
+            "sourceColumn": "credits",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          }
+        ],
+        "measures": [
+          {
+            "name": "Settlement delta INR",
+            "expression": "DIVIDE(SUMX(BankControl,ABS(BankControl[delta])),100)",
+            "formatString": "#,0.00"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "BankControl",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": "Sql.Database(\"(localdb)\\Reconcile360\",\"Reconcile360DW\",[Query=\"SELECT [batch],[id],[settled],[net],[delta],[credits] FROM analytics.SettlementControl\"])"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Refunds",
+        "columns": [
+          {
+            "name": "batch",
+            "sourceColumn": "batch",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "id",
+            "sourceColumn": "id",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "amount",
+            "sourceColumn": "amount",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "occurred",
+            "sourceColumn": "occurred",
+            "dataType": "string",
+            "summarizeBy": "none"
+          }
+        ],
+        "measures": [
+          {
+            "name": "Refund INR",
+            "expression": "DIVIDE(SUM(Refunds[amount]),100)",
+            "formatString": "#,0.00"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Refunds",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": "Sql.Database(\"(localdb)\\Reconcile360\",\"Reconcile360DW\",[Query=\"SELECT [batch],[id],[amount],[occurred] FROM analytics.Refunds\"])"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Quality",
+        "columns": [
+          {
+            "name": "batch",
+            "sourceColumn": "batch",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "source",
+            "sourceColumn": "source",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "received",
+            "sourceColumn": "received",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "accepted",
+            "sourceColumn": "accepted",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "repeats",
+            "sourceColumn": "repeats",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "rejected",
+            "sourceColumn": "rejected",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          }
+        ],
+        "measures": [
+          {
+            "name": "Accepted rate",
+            "expression": "DIVIDE(SUM(Quality[accepted]),SUM(Quality[received]))",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "Duplicate rows",
+            "expression": "SUM(Quality[repeats])",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Rejected rows",
+            "expression": "SUM(Quality[rejected])",
+            "formatString": "#,0"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Quality",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": "Sql.Database(\"(localdb)\\Reconcile360\",\"Reconcile360DW\",[Query=\"SELECT [batch],[source],[received],[accepted],[repeats],[rejected] FROM audit.DataQualityResults\"])"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Failures",
+        "columns": [
+          {
+            "name": "batch",
+            "sourceColumn": "batch",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "started",
+            "sourceColumn": "started",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "reason",
+            "sourceColumn": "reason",
+            "dataType": "string",
+            "summarizeBy": "none"
+          }
+        ],
+        "measures": [
+          {
+            "name": "Failed loads",
+            "expression": "COALESCE(IF(ISFILTERED(Batches[batch]),CALCULATE(COUNTROWS(Failures),TREATAS(VALUES(Batches[batch]),Failures[batch])),COUNTROWS(Failures)),0)",
+            "formatString": "#,0"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Failures",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": "Sql.Database(\"(localdb)\\Reconcile360\",\"Reconcile360DW\",[Query=\"SELECT [batch],[started],[reason] FROM audit.FailedLoads\"])"
+            }
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "name": "9ebc245e-6f0f-59d4-be52-4a48d13f2336",
+        "fromTable": "Payments",
+        "fromColumn": "batch",
+        "toTable": "Batches",
+        "toColumn": "batch"
+      },
+      {
+        "name": "2b94a976-30db-5b3e-b113-442e661a0263",
+        "fromTable": "Cases",
+        "fromColumn": "batch",
+        "toTable": "Batches",
+        "toColumn": "batch"
+      },
+      {
+        "name": "d9ceb994-a1f6-5751-9c6f-e5f2d76c1baa",
+        "fromTable": "Issues",
+        "fromColumn": "batch",
+        "toTable": "Batches",
+        "toColumn": "batch"
+      },
+      {
+        "name": "5e9912a9-58ab-526b-ac76-e5603b845bae",
+        "fromTable": "BankControl",
+        "fromColumn": "batch",
+        "toTable": "Batches",
+        "toColumn": "batch"
+      },
+      {
+        "name": "5dc5c719-b9f7-5987-92aa-49e118eda5a9",
+        "fromTable": "Refunds",
+        "fromColumn": "batch",
+        "toTable": "Batches",
+        "toColumn": "batch"
+      },
+      {
+        "name": "ea9e032d-e13e-5bbc-b68e-ffdd7a971abd",
+        "fromTable": "Quality",
+        "fromColumn": "batch",
+        "toTable": "Batches",
+        "toColumn": "batch"
+      }
+    ],
+    "defaultPowerBIDataSourceVersion": "powerBI_V3"
+  }
+}

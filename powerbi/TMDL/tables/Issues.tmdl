@@ -1,0 +1,123 @@
+table Issues
+
+	measure 'Exposure INR' = DIVIDE(SUM(Issues[exposure]),100)
+		formatString: #,0.00
+
+	measure 'Loss INR' = DIVIDE(SUM(Issues[loss]),100)
+		formatString: #,0.00
+
+	measure 'Recovered INR' = DIVIDE(SUM(Issues[recovered]),100)
+		formatString: #,0.00
+
+	measure 'Unallocated INR' = DIVIDE(SUM(Issues[unallocated]),100)
+		formatString: #,0.00
+
+	measure 'Issue count' = COUNTROWS(Issues)
+		formatString: #,0
+
+	measure 'Open issues' = CALCULATE([Issue count],ISBLANK(Issues[resolved]))
+		formatString: #,0
+
+	measure 'Average hours' = AVERAGE(Issues[age_hours])
+		formatString: #,0.00
+
+	measure Breaches = SUM(Issues[breach])
+		formatString: #,0
+
+	measure 'Pareto share' = VAR CurrentValue = [Exposure INR] RETURN DIVIDE(SUMX(FILTER(ALLSELECTED(Issues[category]),[Exposure INR]>=CurrentValue),[Exposure INR]),CALCULATE([Exposure INR],ALLSELECTED(Issues[category])))
+		formatString: 0.00%
+
+	measure 'Resolution count' = CALCULATE([Issue count],NOT ISBLANK(Issues[resolved]))
+		formatString: #,0
+
+	measure 'Refund flags' = CALCULATE([Issue count],Issues[category]="EXCESS_REFUND")
+		formatString: #,0
+
+	column batch
+		dataType: string
+		summarizeBy: none
+		sourceColumn: batch
+
+	column id
+		dataType: string
+		summarizeBy: none
+		sourceColumn: id
+
+	column category
+		dataType: string
+		summarizeBy: none
+		sourceColumn: category
+
+	column severity
+		dataType: string
+		summarizeBy: none
+		sourceColumn: severity
+
+	column department
+		dataType: string
+		summarizeBy: none
+		sourceColumn: department
+
+	column merchant
+		dataType: string
+		summarizeBy: none
+		sourceColumn: merchant
+
+	column exposure
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: exposure
+
+	column unallocated
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: unallocated
+
+	column state
+		dataType: string
+		summarizeBy: none
+		sourceColumn: state
+
+	column created
+		dataType: string
+		summarizeBy: none
+		sourceColumn: created
+
+	column deadline
+		dataType: string
+		summarizeBy: none
+		sourceColumn: deadline
+
+	column loss
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: loss
+
+	column recovered
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: recovered
+
+	column age_hours
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: age_hours
+
+	column breach
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: breach
+
+	column cause
+		dataType: string
+		summarizeBy: none
+		sourceColumn: cause
+
+	column resolved
+		dataType: string
+		summarizeBy: none
+		sourceColumn: resolved
+
+	partition Issues = m
+		mode: import
+		source = Sql.Database("(localdb)\Reconcile360","Reconcile360DW",[Query="SELECT [batch],[id],[category],[severity],[department],[merchant],[exposure],[unallocated],[state],[created],[deadline],[loss],[recovered],[age_hours],[breach],[cause],LEFT([resolved],7) AS [resolved] FROM analytics.Operations"])

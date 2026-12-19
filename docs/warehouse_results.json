@@ -1,0 +1,134 @@
+{
+  "dev_42_500": {
+    "events": 500,
+    "correct": 90,
+    "allocation": {
+      "true_positives": 390,
+      "false_positives": 0,
+      "false_negatives": 20,
+      "precision": 1.0,
+      "recall": 0.9512195121951219,
+      "f1": 0.975
+    },
+    "extension_tp": 27,
+    "extension_fp": 0,
+    "extension_fn": 0,
+    "exceptions": 72
+  },
+  "holdout_93017_2000": {
+    "events": 2000,
+    "correct": 360,
+    "allocation": {
+      "true_positives": 1631,
+      "false_positives": 0,
+      "false_negatives": 80,
+      "precision": 1.0,
+      "recall": 0.9532437171244886,
+      "f1": 0.9760622381807301
+    },
+    "extension_tp": 99,
+    "extension_fp": 0,
+    "extension_fn": 0,
+    "exceptions": 299
+  },
+  "large_9041_10000": {
+    "events": 10000,
+    "correct": 1880,
+    "allocation": {
+      "true_positives": 8266,
+      "false_positives": 0,
+      "false_negatives": 240,
+      "precision": 1.0,
+      "recall": 0.9717846226193275,
+      "f1": 0.9856904364416885
+    },
+    "extension_tp": 521,
+    "extension_fp": 0,
+    "extension_fn": 0,
+    "exceptions": 1111
+  },
+  "medium_6001_2000": {
+    "events": 2000,
+    "correct": 376,
+    "allocation": {
+      "true_positives": 1650,
+      "false_positives": 0,
+      "false_negatives": 48,
+      "precision": 1.0,
+      "recall": 0.9717314487632509,
+      "f1": 0.985663082437276
+    },
+    "extension_tp": 98,
+    "extension_fp": 0,
+    "extension_fn": 0,
+    "exceptions": 216
+  },
+  "primary_20260905_500": {
+    "events": 500,
+    "correct": 94,
+    "allocation": {
+      "true_positives": 419,
+      "false_positives": 0,
+      "false_negatives": 12,
+      "precision": 1.0,
+      "recall": 0.9721577726218097,
+      "f1": 0.9858823529411764
+    },
+    "extension_tp": 32,
+    "extension_fp": 0,
+    "extension_fn": 0,
+    "exceptions": 60
+  },
+  "stress_101_500": {
+    "events": 500,
+    "correct": 90,
+    "allocation": {
+      "true_positives": 408,
+      "false_positives": 0,
+      "false_negatives": 20,
+      "precision": 1.0,
+      "recall": 0.9532710280373832,
+      "f1": 0.9760765550239234
+    },
+    "extension_tp": 31,
+    "extension_fp": 0,
+    "extension_fn": 0,
+    "exceptions": 82
+  },
+  "analysis_rows": [
+    3,
+    5,
+    6,
+    6,
+    12,
+    3,
+    6,
+    14,
+    20,
+    10,
+    6,
+    12,
+    60,
+    6
+  ],
+  "metrics": {
+    "attempts": 13884,
+    "attempt_paise": 53828731900,
+    "exposure": 3657199504,
+    "unallocated": 8400610905,
+    "loss": 0,
+    "recovered": 0,
+    "cases": 3100,
+    "reconciled": 2053
+  },
+  "date_function": {
+    "count": 394,
+    "median_ms": 0.33424998400732875,
+    "seek": true
+  },
+  "range": {
+    "count": 394,
+    "median_ms": 0.20644994219765067,
+    "seek": true
+  }
+}

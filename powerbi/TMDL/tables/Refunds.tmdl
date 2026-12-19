@@ -1,0 +1,28 @@
+table Refunds
+
+	measure 'Refund INR' = DIVIDE(SUM(Refunds[amount]),100)
+		formatString: #,0.00
+
+	column batch
+		dataType: string
+		summarizeBy: none
+		sourceColumn: batch
+
+	column id
+		dataType: string
+		summarizeBy: none
+		sourceColumn: id
+
+	column amount
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: amount
+
+	column occurred
+		dataType: string
+		summarizeBy: none
+		sourceColumn: occurred
+
+	partition Refunds = m
+		mode: import
+		source = Sql.Database("(localdb)\Reconcile360","Reconcile360DW",[Query="SELECT [batch],[id],[amount],[occurred] FROM analytics.Refunds"])

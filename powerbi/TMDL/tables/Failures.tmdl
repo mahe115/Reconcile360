@@ -1,0 +1,23 @@
+table Failures
+
+	measure 'Failed loads' = COALESCE(IF(ISFILTERED(Batches[batch]),CALCULATE(COUNTROWS(Failures),TREATAS(VALUES(Batches[batch]),Failures[batch])),COUNTROWS(Failures)),0)
+		formatString: #,0
+
+	column batch
+		dataType: string
+		summarizeBy: none
+		sourceColumn: batch
+
+	column started
+		dataType: string
+		summarizeBy: none
+		sourceColumn: started
+
+	column reason
+		dataType: string
+		summarizeBy: none
+		sourceColumn: reason
+
+	partition Failures = m
+		mode: import
+		source = Sql.Database("(localdb)\Reconcile360","Reconcile360DW",[Query="SELECT [batch],[started],[reason] FROM audit.FailedLoads"])

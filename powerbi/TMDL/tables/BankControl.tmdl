@@ -1,0 +1,38 @@
+table BankControl
+
+	measure 'Settlement delta INR' = DIVIDE(SUMX(BankControl,ABS(BankControl[delta])),100)
+		formatString: #,0.00
+
+	column batch
+		dataType: string
+		summarizeBy: none
+		sourceColumn: batch
+
+	column id
+		dataType: string
+		summarizeBy: none
+		sourceColumn: id
+
+	column settled
+		dataType: string
+		summarizeBy: none
+		sourceColumn: settled
+
+	column net
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: net
+
+	column delta
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: delta
+
+	column credits
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: credits
+
+	partition BankControl = m
+		mode: import
+		source = Sql.Database("(localdb)\Reconcile360","Reconcile360DW",[Query="SELECT [batch],[id],[settled],[net],[delta],[credits] FROM analytics.SettlementControl"])

@@ -1,0 +1,65 @@
+table Payments
+
+	measure 'Attempted INR' = DIVIDE(SUM(Payments[amount]),100)
+		formatString: #,0.00
+
+	measure Attempts = COUNTROWS(Payments)
+		formatString: #,0
+
+	measure Linked = SUM(Payments[matched])
+		formatString: #,0
+
+	measure Unlinked = [Attempts] - [Linked]
+		formatString: #,0
+
+	measure 'Success rate' = DIVIDE(CALCULATE([Attempts],Payments[status] IN {"CAPTURED","PROCESSED"}),[Attempts])
+		formatString: 0.00%
+
+	column batch
+		dataType: string
+		summarizeBy: none
+		sourceColumn: batch
+
+	column id
+		dataType: string
+		summarizeBy: none
+		sourceColumn: id
+
+	column order_key
+		dataType: string
+		summarizeBy: none
+		sourceColumn: order_key
+
+	column occurred
+		dataType: string
+		summarizeBy: none
+		sourceColumn: occurred
+
+	column channel
+		dataType: string
+		summarizeBy: none
+		sourceColumn: channel
+
+	column merchant
+		dataType: string
+		summarizeBy: none
+		sourceColumn: merchant
+
+	column amount
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: amount
+
+	column status
+		dataType: string
+		summarizeBy: none
+		sourceColumn: status
+
+	column matched
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: matched
+
+	partition Payments = m
+		mode: import
+		source = Sql.Database("(localdb)\Reconcile360","Reconcile360DW",[Query="SELECT [batch],[id],[order_key],LEFT([occurred],7) AS [occurred],[channel],[merchant],[amount],[status],[matched] FROM analytics.Payments"])

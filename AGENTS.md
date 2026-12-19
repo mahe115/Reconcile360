@@ -1,0 +1,2 @@
+# Operating instructions
+Read AGENTS.md, PROJECT_SPEC.md, TASKS.md, PROGRESS.md, DECISIONS.md and ACCEPTANCE_CRITERIA.md before editing. Section 26 takes precedence. Preserve upstream and its license. Work on baseline fixes separately. Require evidence for every gate item before feature development. Use isolated environments and synthetic inputs only. Keep credentials, generated data and local artifacts out of Git. No paid calls, publishing, personal files or machine changes. Follow section 23 for permissions. Test, record evidence and update tracking after each stage.

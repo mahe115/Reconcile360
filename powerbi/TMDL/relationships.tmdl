@@ -1,0 +1,23 @@
+relationship 9ebc245e-6f0f-59d4-be52-4a48d13f2336
+	fromColumn: Payments.batch
+	toColumn: Batches.batch
+
+relationship 2b94a976-30db-5b3e-b113-442e661a0263
+	fromColumn: Cases.batch
+	toColumn: Batches.batch
+
+relationship d9ceb994-a1f6-5751-9c6f-e5f2d76c1baa
+	fromColumn: Issues.batch
+	toColumn: Batches.batch
+
+relationship 5e9912a9-58ab-526b-ac76-e5603b845bae
+	fromColumn: BankControl.batch
+	toColumn: Batches.batch
+
+relationship 5dc5c719-b9f7-5987-92aa-49e118eda5a9
+	fromColumn: Refunds.batch
+	toColumn: Batches.batch
+
+relationship ea9e032d-e13e-5bbc-b68e-ffdd7a971abd
+	fromColumn: Quality.batch
+	toColumn: Batches.batch

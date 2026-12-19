@@ -1,0 +1,273 @@
+diff --git a/src/recon/atomic.py b/src/recon/atomic.py
+new file mode 100644
+index 0000000..9439258
+--- /dev/null
++++ b/src/recon/atomic.py
+@@ -0,0 +1,18 @@
++﻿"""Publish only closed, complete report files."""
++from contextlib import contextmanager
++from pathlib import Path
++from tempfile import NamedTemporaryFile
++from typing import Iterator, TextIO
++
++
++@contextmanager
++def atomic_text(path: Path, newline: str | None = None) -> Iterator[TextIO]:
++    handle = NamedTemporaryFile(mode="w", encoding="utf8", newline=newline,
++                                dir=path.parent, delete=False)
++    temp = Path(handle.name)
++    try:
++        with handle:
++            yield handle
++        temp.replace(path)
++    finally:
++        temp.unlink(missing_ok=True)
+diff --git a/src/recon/match/audit.py b/src/recon/match/audit.py
+index e5d6279..b8d0ad9 100644
+--- a/src/recon/match/audit.py
++++ b/src/recon/match/audit.py
+@@ -576,7 +576,8 @@ class AuditLog:
+     def write(self, path: str | PathLike[str]) -> None:
+         """Write the complete log as deterministic, hash-chained UTF-8 JSONL."""
+ 
+-        with Path(path).open("w", encoding="utf-8", newline="\n") as output:
++        from recon.atomic import atomic_text
++        with atomic_text(Path(path), newline="\n") as output:
+             previous = GENESIS_HASH
+             for decision in self._decisions:
+                 record = _decision_to_record(decision)
+diff --git a/src/recon/match/caseload.py b/src/recon/match/caseload.py
+index aa7632d..b30ebfb 100644
+--- a/src/recon/match/caseload.py
++++ b/src/recon/match/caseload.py
+@@ -112,7 +112,11 @@ def load_caseload(directory: str | Path) -> tuple[CaseUnit, ...]:
+             raise NormalizationError(
+                 f"{path.name}: missing partition column(s) {', '.join(missing)}"
+             )
++        if len(set(header)) != len(header):
++            raise NormalizationError(f"{path.name}: repeated column")
+         for row in reader:
++            if None in row or None in row.values():
++                raise NormalizationError(f"{path.name}:{reader.line_num}: wrong field count")
+             case_id = (row.get("case_id") or "").strip()
+             if not case_id:
+                 raise NormalizationError(f"{path.name}: a row carries no case_id")
+diff --git a/src/recon/match/controller.py b/src/recon/match/controller.py
+index d88382c..b4e00ce 100644
+--- a/src/recon/match/controller.py
++++ b/src/recon/match/controller.py
+@@ -56,7 +56,7 @@ from recon.match.adjudicator import (
+ from recon.match.caseload import CaseUnit, load_caseload
+ from recon.match.controls import DUPLICATE_WARNING, Finding, settlement_findings
+ from recon.match.journal import write_journal
+-from recon.match.normalize import Batch, DetailLine, load_batch
++from recon.match.normalize import Batch, DetailLine, NormalizationError, load_batch
+ from recon.match.passes import DEFAULT_LADDER, Claim, Pass, PassResult
+ from recon.metrics.score import AgentOutput, CaseDecision
+ 
+@@ -463,6 +463,35 @@ class RunResult:
+         )
+ 
+ 
++def _validate_references(batch: Batch, cases: Sequence[CaseUnit]) -> None:
++    """Fail before attribution if the benchmark partition or a join is unsafe."""
++    bank_ids = {b.bank_row_id for rows in batch.bank_by_utr.values() for b in rows}
++    for field, ids in (("event_ids", batch.events), ("settlement_ids", batch.settlements),
++                       ("bank_row_ids", bank_ids)):
++        members = [v for case in cases for v in getattr(case, field)]
++        if len(members) != len(ids) or set(members) != set(ids):
++            raise NormalizationError(f"invalid case partition for {field}")
++
++    seen_events = set()
++    for line in batch.details:
++        summary = batch.settlements.get(line.settlement_id)
++        if summary is None or line.currency != summary.currency:
++            raise NormalizationError(f"{line.detail_id}: missing or incompatible settlement")
++        if line.event_id is not None:
++            event = batch.events.get(line.event_id)
++            if (line.event_id in seen_events or event is None or
++                    event.currency != line.currency or event.event_type != line.line_type or
++                    event.signed_amount_paise != line.gross_effect_paise):
++                raise NormalizationError(f"{line.detail_id}: conflicting ledger reference")
++            seen_events.add(line.event_id)
++
++    for sid, summary in batch.settlements.items():
++        if summary.line_count != len(batch.details_by_settlement.get(sid, ())):
++            raise NormalizationError(f"{sid}: wrong unique line count")
++        if any(b.currency != summary.currency for b in batch.credits_for(summary)):
++            raise NormalizationError(f"{sid}: bank currency mismatch")
++
++
+ def reconcile(
+     directory: str | Path, ladder: Sequence[Pass] = DEFAULT_LADDER
+ ) -> RunResult:
+@@ -471,6 +500,7 @@ def reconcile(
+     started = time.perf_counter()
+     batch = load_batch(directory)
+     cases = load_caseload(directory)
++    _validate_references(batch, cases)
+     ladder_run = run_ladder(batch, ladder)
+     # Built once, not per case: a lookup rebuilt inside the loop would turn the
+     # disposition step quadratic for no gain.
+diff --git a/src/recon/match/exceptions.py b/src/recon/match/exceptions.py
+index 5b005db..720a5f8 100644
+--- a/src/recon/match/exceptions.py
++++ b/src/recon/match/exceptions.py
+@@ -308,7 +308,8 @@ def write_exceptions(items: Sequence[ExceptionItem], path: str | Path) -> Path:
+     """
+     destination = Path(path)
+     destination.parent.mkdir(parents=True, exist_ok=True)
+-    with destination.open("w", newline="", encoding="utf-8") as handle:
++    from recon.atomic import atomic_text
++    with atomic_text(destination, newline="") as handle:
+         writer = csv.DictWriter(handle, fieldnames=COLUMNS)
+         writer.writeheader()
+         for item in items:
+diff --git a/src/recon/match/normalize.py b/src/recon/match/normalize.py
+index ef007ef..e3c282c 100644
+--- a/src/recon/match/normalize.py
++++ b/src/recon/match/normalize.py
+@@ -202,7 +202,12 @@ def _read_csv(path: Path, required: Sequence[str]) -> Iterator[dict[str, str]]:
+             raise NormalizationError(
+                 f"{path.name}: missing column(s) {', '.join(missing)}"
+             )
+-        yield from reader
++        if len(set(header)) != len(header):
++            raise NormalizationError(f"{path.name}: repeated column")
++        for row in reader:
++            if None in row or None in row.values():
++                raise NormalizationError(f"{path.name}:{reader.line_num}: wrong field count")
++            yield row
+ 
+ 
+ # ------------------------------------------------------------------ records
+@@ -497,6 +502,7 @@ def _load_details(
+         "reference_text",
+     )
+     unique: dict[str, DetailLine] = {}
++    originals = {}
+     duplicates: dict[str, int] = defaultdict(int)
+ 
+     for row in _read_csv(directory / "settlement_detail.csv", columns):
+@@ -505,6 +511,8 @@ def _load_details(
+         settlement_id = _require(row, "settlement_id", context)
+ 
+         if detail_id in unique:
++            if originals[detail_id] != row:
++                raise NormalizationError(f"{context}: conflicting export rows")
+             # The export repeated a row. Count it against the settlement so the
+             # duplicate remains reportable, and keep the first occurrence: they
+             # are identical by construction, and picking the first makes the
+@@ -522,6 +530,7 @@ def _load_details(
+         if line_type == REFUND and gross >= 0:
+             raise NormalizationError(f"{context}: refund line has non-negative gross {gross}")
+ 
++        originals[detail_id] = row
+         unique[detail_id] = DetailLine(
+             detail_id=detail_id,
+             settlement_id=settlement_id,
+@@ -624,6 +633,8 @@ def _load_pricing(directory: Path) -> dict[str, PricingRule]:
+     for row in _read_csv(directory / "pricing_rules.csv", columns):
+         method = _require(row, "method", "pricing_rules.csv")
+         context = f"pricing_rules.csv:{method}"
++        if method in rules:
++            raise NormalizationError(f"{context}: repeated pricing rule")
+         rules[method] = PricingRule(
+             method=method,
+             fee_rate_bps=int(_require(row, "fee_rate_bps", context)),
+diff --git a/src/recon/metrics/dashboard.py b/src/recon/metrics/dashboard.py
+index e32a09f..391d385 100644
+--- a/src/recon/metrics/dashboard.py
++++ b/src/recon/metrics/dashboard.py
+@@ -555,7 +555,9 @@ def build_page(
+ def write_page(html: str, path: str | Path) -> Path:
+     path = Path(path)
+     path.parent.mkdir(parents=True, exist_ok=True)
+-    path.write_text(html, encoding="utf-8")
++    from recon.atomic import atomic_text
++    with atomic_text(path) as output:
++        output.write(html)
+     return path
+ 
+ 
+diff --git a/tests/test_exports.py b/tests/test_exports.py
+new file mode 100644
+index 0000000..a668575
+--- /dev/null
++++ b/tests/test_exports.py
+@@ -0,0 +1,75 @@
++﻿"""Normalization must fail closed before a bad export can become a claim."""
++import csv
++import shutil
++from pathlib import Path
++import pytest
++from recon.match.controller import reconcile
++from recon.match.normalize import NormalizationError
++
++@pytest.mark.parametrize('fault', [
++    'empty','missing','width','short','duplicate','column','date','amount',
++    'negative','type','conflict','orphan','currency','gross','pricing','unlisted','bank_currency',
++    'reused','header','summary_count'
++])
++def test_invalid_export(tmp_path, fault):
++    d=tmp_path/'bad'
++    shutil.copytree(Path('data/dev'), d)
++    table={'conflict':'settlement_detail','orphan':'settlement_detail',
++           'reused':'settlement_detail','pricing':'pricing_rules','bank_currency':'bank_statement',
++           'summary_count':'settlement_summary','unlisted':'answer_key_cases'}.get(fault,'gateway_ledger')
++    p=d/(table+'.csv')
++    with p.open(encoding='utf8',newline='') as stream:
++        rows=list(csv.reader(stream))
++    h,r=rows[:2]
++    if fault=='missing':
++        p.unlink()
++    elif fault=='empty':
++        rows=[]
++    elif fault=='width':
++        r.append('extra')
++    elif fault=='short':
++        r.pop()
++    elif fault=='duplicate':
++        rows.append(r)
++    elif fault=='header':
++        for row in rows:
++            row.append(row[0])
++    elif fault=='column':
++        h[0]='bad'
++    elif fault=='conflict':
++        other=r.copy()
++        other[h.index('fee_paise')]='9999999'
++        rows.append(other)
++    elif fault=='reused':
++        rows.append(['different_id',*r[1:]])
++    elif fault=='pricing':
++        rows.append([r[0],'432',r[2]])
++    elif fault=='unlisted':
++        rows.pop()
++    else:
++        field,value={'orphan':('settlement_id','missing'),'date':('created_at','2026-02-31'),
++           'negative':('amount_paise','-3'),'amount':('amount_paise','0.1'),'type':('event_type','VOID'),
++           'currency':('currency','USD'),'bank_currency':('currency','USD'),
++           'summary_count':('line_count','9999'),'gross':('amount_paise','999999')}[fault]
++        r[h.index(field)]=value
++    if fault!='missing':
++        with p.open('w',encoding='utf8',newline='') as stream:
++            csv.writer(stream).writerows(rows)
++    with pytest.raises(NormalizationError):
++        reconcile(d)
++
++def test_interrupt(tmp_path):
++    from recon.match.exceptions import write_exceptions, build_exception_list
++    target=tmp_path/'queue.csv'
++    items=build_exception_list(reconcile('data/dev'))
++    write_exceptions(items,target)
++    previous=target.read_bytes()
++    def interrupted():
++        yield items[0]
++        raise KeyboardInterrupt
++    with pytest.raises(KeyboardInterrupt):
++        write_exceptions(interrupted(),target)
++    assert previous==target.read_bytes()
++    write_exceptions(items,target)
++    assert previous==target.read_bytes()
++

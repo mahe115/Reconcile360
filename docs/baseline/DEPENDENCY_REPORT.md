@@ -1,0 +1,2 @@
+﻿# Installation
+Reviewed requirements.txt, Makefile, CI and pitch.sh. No project installation script required. pytest>=8.0 installed 9.2.0, anthropic>=1.0.0,<2 installed 1.17.0 for offline reader tests. Standard library deterministic path. psutil and BeautifulSoup added to measure process memory and inspect reports. See requirements.lock for resolved versions. Sandbox network denied Git and PyPI, retried under workspace owner. uv ignored obsolete distributions during resolution. The preliminary .venv (3.14) is unused. Use .venv313 only.

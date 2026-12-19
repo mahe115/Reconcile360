@@ -1,0 +1,6 @@
+*.patch -text
+*.xlsx binary
+config/*.csv -text whitespace=cr-at-eol
+*.py text eol=lf
+*.sql text eol=lf
+*.json text eol=lf

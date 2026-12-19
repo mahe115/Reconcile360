@@ -1,0 +1,12 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+
+ref table Batches
+ref table Payments
+ref table Cases
+ref table Issues
+ref table BankControl
+ref table Refunds
+ref table Quality
+ref table Failures
