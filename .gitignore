@@ -19,5 +19,7 @@ reports/
 *.db-shm
 *.db-journal
 .pbi/
+*.abf
+localSettings.json
 *.pbix
 *.pbix.autosave

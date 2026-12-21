@@ -8,7 +8,28 @@ ROOT = Path(__file__).resolve().parents[1]
 BI = ROOT / "powerbi"
 REPORT = BI / "Reconcile360.Report/definition"
 MODEL = json.loads((BI / "Reconcile360.SemanticModel/model.bim").read_bytes())["model"]
-PAGES = json.loads((REPORT / "pages/pages.json").read_bytes())["pageOrder"]
+PAGE_INDEX = json.loads((REPORT / "pages/pages.json").read_bytes())
+PAGES = PAGE_INDEX["pageOrder"]
+
+
+def test_desktop_entry_point_opens_the_local_model_and_overview():
+    project = json.loads((BI / "Reconcile360.pbip").read_bytes())
+    (artifact,) = project["artifacts"]
+    report_path = Path(artifact["report"]["path"])
+    assert not report_path.is_absolute()
+    report = BI / report_path
+    assert (report / "definition").resolve() == REPORT
+    definition = json.loads((report / "definition.pbir").read_bytes())
+    model_path = Path(definition["datasetReference"]["byPath"]["path"])
+    assert not model_path.is_absolute()
+    model = (report / model_path).resolve()
+    assert model == BI / "Reconcile360.SemanticModel"
+    assert json.loads((model / "definition.pbism").read_bytes())["version"]
+    assert (model / "model.bim").is_file()
+    assert PAGE_INDEX["activePageName"] == PAGES[0]
+    overview = json.loads((REPORT / "pages" / PAGES[0] / "page.json").read_bytes())
+    assert overview["displayName"] == "Executive Overview"
+    assert overview.get("visibility") != "HiddenInViewMode"
 
 
 def visuals(page):
@@ -27,6 +48,8 @@ def test_reset_buttons_clear_the_synced_batch_slicer():
         (slicer,) = [k for k, v in items.items() if v["visualType"] == "slicer"]
         assert items[slicer]["syncGroup"]["filterChanges"]
         assert items[slicer]["syncGroup"]["groupName"] == "Batch"
+        for settings in items[slicer]["objects"].get("general", []):
+            assert "filter" not in settings["properties"]
         (button,) = [v for v in items.values() if v["visualType"] == "actionButton"]
         link = button["visualContainerObjects"]["visualLink"][0]["properties"]
         assert link["show"]["expr"]["Literal"]["Value"] == "true"

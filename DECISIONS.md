@@ -18,3 +18,4 @@ Use batch-scoped keys and exact integer paise. Preserve raw records separately f
 - Compare batch metrics with separately grouped SQL sources to avoid double counting. Compare overall pipeline success separately to include failed attempts without a committed batch. Match paise and counts exactly and use a 1e-10 absolute tolerance for rates.
 - Rank each headline within the current selection and break ties by name. Present unresolved overdue work separately from historical SLA compliance. Keep the unresolved bucket in the resolution table even before the first resolution.
 - Use stable page and visual slot identifiers. Keep semantic model measures numeric for charts and comparisons, and use separate labels for investigation guidance.
+- Share the Power BI definitions and keep imported rows local. Test the relative project links and default view on a clean checkout. Use Desktop and LocalDB to verify the actual data separately.

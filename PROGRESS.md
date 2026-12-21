@@ -12,3 +12,7 @@ The initial hosted Windows workflow passed. Local demo startup and restart check
 ## Analytics redesign
 
 Added five filter-aware headlines, ranked tables, a separate unresolved overdue queue, quality and exposure breakdowns, and three record views. A Desktop walkthrough refreshed directly from LocalDB and passed 217 SQL checks and all six department checks. The 16 platform tests passed with SQL enabled. See [the new gallery](powerbi/README.md#desktop-gallery). The earlier Docker and hosted runner limitation remains.
+
+## Portable report checks
+
+Added a test that follows the PBIP into the report and local model and verifies the opening page. The slicer checks now reject saved batch filters. The Windows workflow checks the Git index for local Power BI files. All 17 platform tests passed with SQL enabled and Ruff passed. The path check accepted the current index and rejected five sample local paths. Local test evidence is in `artifacts/release-final-tests.xml`.

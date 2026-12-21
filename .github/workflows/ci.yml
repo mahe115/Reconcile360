@@ -7,6 +7,12 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Reject local Power BI caches and settings in the checkout
+        run: |
+          $files = git ls-files
+          if ($LASTEXITCODE -ne 0) { throw "Could not inspect the checkout" }
+          $local = $files -match '(^|/)(\.pbi/|localSettings\.json$)|\.(abf|pbix|pbix\.autosave)$'
+          if ($local) { throw "Remove local Power BI files from Git before sharing the project" }
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
