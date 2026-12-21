@@ -45,7 +45,7 @@
           },
           {
             "name": "Pipeline success",
-            "expression": "DIVIDE([Successful loads],[Successful loads]+[Failed loads])",
+            "expression": "IF(NOT ISBLANK([Received rows]),DIVIDE([Successful loads],[Successful loads]+[Failed loads]))",
             "formatString": "0.00%"
           },
           {
@@ -147,6 +147,51 @@
             "name": "Success rate",
             "expression": "DIVIDE(CALCULATE([Attempts],Payments[status] IN {\"CAPTURED\",\"PROCESSED\"}),[Attempts])",
             "formatString": "0.00%"
+          },
+          {
+            "name": "Link rate",
+            "expression": "DIVIDE([Linked],[Attempts])",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "Payment insight",
+            "expression": "VAR Channels = TOPN(1, VALUES(Payments[channel]), [Unlinked], DESC, Payments[channel], ASC)\nRETURN SWITCH(TRUE(), ISBLANK([Attempts]), \"No payments in this selection\",\n    [Unlinked]=0, \"All attempts are linked\",\n    UPPER(MAXX(Channels,Payments[channel])) & \" accounts for \" &\n    FORMAT(MAXX(Channels,[Unlinked]),\"#,0\") & \" of \" & FORMAT([Unlinked],\"#,0\") &\n    \" unlinked attempts\")"
+          },
+          {
+            "name": "Batch label",
+            "expression": "SELECTEDVALUE(Payments[batch],\"Multiple batches\")"
+          },
+          {
+            "name": "Payment label",
+            "expression": "SELECTEDVALUE(Payments[id],\"Select one payment\")"
+          },
+          {
+            "name": "Order label",
+            "expression": "SELECTEDVALUE(Payments[order_key],\"No single order\")"
+          },
+          {
+            "name": "Channel label",
+            "expression": "UPPER(SELECTEDVALUE(Payments[channel],\"Multiple channels\"))"
+          },
+          {
+            "name": "Merchant label",
+            "expression": "SELECTEDVALUE(Payments[merchant],\"All merchants\")"
+          },
+          {
+            "name": "Status label",
+            "expression": "SELECTEDVALUE(Payments[status],\"Multiple statuses\")"
+          },
+          {
+            "name": "Month label",
+            "expression": "SELECTEDVALUE(Payments[occurred],\"Multiple months\")"
+          },
+          {
+            "name": "Link label",
+            "expression": "SWITCH(TRUE(),NOT HASONEVALUE(Payments[id]),\"Select a payment\",[Linked]=1,\"Linked\",\"Unlinked\")"
+          },
+          {
+            "name": "Payment action label",
+            "expression": "SWITCH(TRUE(), NOT HASONEVALUE(Payments[id]),\"Drill through from a payment ID\",\n        [Linked]=1,\"Allocation found. Check bank credit separately.\",\n        SELECTEDVALUE(Payments[status]) IN {\"CAPTURED\",\"PROCESSED\"},\n        \"Check settlement records against the payment reference.\",\n        \"Check gateway status before investigating settlement.\")"
           }
         ],
         "partitions": [
@@ -345,6 +390,18 @@
             "sourceColumn": "reason_group",
             "dataType": "string",
             "summarizeBy": "none"
+          },
+          {
+            "name": "control_label",
+            "sourceColumn": "control_label",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "resolution_period",
+            "sourceColumn": "resolution_period",
+            "dataType": "string",
+            "summarizeBy": "none"
           }
         ],
         "measures": [
@@ -409,7 +466,7 @@
           },
           {
             "name": "SLA color",
-            "expression": "IF([Breaches]>0,\"#B91C1C\",\"#166534\")"
+            "expression": "IF([Open overdue]>0,\"#AD313D\",\"#006B60\")"
           },
           {
             "name": "Resolution count",
@@ -418,8 +475,84 @@
           },
           {
             "name": "Refund flags",
-            "expression": "CALCULATE([Issue count],Issues[category]=\"EXCESS_REFUND\")",
+            "expression": "CALCULATE([Issue count],KEEPFILTERS(Issues[category]=\"EXCESS_REFUND\"))",
             "formatString": "#,0"
+          },
+          {
+            "name": "Open overdue",
+            "expression": "COALESCE(CALCULATE([Open issues],KEEPFILTERS(Issues[breach]=1)),0)",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Open overdue INR",
+            "expression": "COALESCE(CALCULATE([Exposure INR],ISBLANK(Issues[resolved]),KEEPFILTERS(Issues[breach]=1)),0)",
+            "formatString": "#,0.00"
+          },
+          {
+            "name": "Overdue share",
+            "expression": "DIVIDE([Open overdue],[Open issues])",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "Exposure share",
+            "expression": "DIVIDE([Exposure INR],CALCULATE([Exposure INR],ALLSELECTED(Issues[department])))",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "Overview insight",
+            "expression": "VAR Teams = TOPN(1, VALUES(Issues[department]), [Exposure INR], DESC, Issues[department], ASC)\nRETURN IF([Exposure INR]>0,\n    MAXX(Teams, Issues[department]) & \" holds \" &\n    FORMAT(DIVIDE(MAXX(Teams,[Exposure INR]),[Exposure INR]), \"0.0%\") & \" of gross exposure\",\n    \"No positive exposure in this selection\") & \"     /     \" &\n    FORMAT(COALESCE([Open issues],0),\"#,0\") & \" open issues\""
+          },
+          {
+            "name": "Revenue insight",
+            "expression": "VAR Causes = TOPN(1,VALUES(Issues[control_label]),[Exposure INR],DESC,Issues[control_label],ASC)\nRETURN IF([Exposure INR]>0,\n    MAXX(Causes,Issues[control_label]) & \" accounts for \" &\n    FORMAT(DIVIDE(MAXX(Causes,[Exposure INR]),[Exposure INR]),\"0.0%\") & \" of gross exposure\",\n    \"No positive exposure in this selection\")"
+          },
+          {
+            "name": "Queue insight",
+            "expression": "VAR Teams = TOPN(1,VALUES(Issues[department]),[Open overdue],DESC,Issues[department],ASC)\nRETURN IF([Open overdue]=0,\"No open cases past deadline\",\n    MAXX(Teams,Issues[department]) & \" has \" & FORMAT(MAXX(Teams,[Open overdue]),\"#,0\") &\n    \" of \" & FORMAT([Open overdue],\"#,0\") & \" overdue cases\") &\n    \"     /     \" & FORMAT(COALESCE([Resolution count],0),\"#,0\") & \" resolved\""
+          },
+          {
+            "name": "Attribution insight",
+            "expression": "VAR Drivers = TOPN(1,VALUES(Issues[control_label]),[Unallocated INR],DESC,Issues[control_label],ASC)\nVAR Remaining = ROUND([Unallocated INR]-MAXX(Drivers,[Unallocated INR]),2)\nRETURN IF([Unallocated INR]>0,\n  MAXX(Drivers,Issues[control_label]) &\n  IF(Remaining>0, \" leads   /   INR \" & FORMAT(Remaining,\"#,0.00\") & \" in other controls\",\n    \" accounts for the entire balance\"),\n  \"No value awaiting attribution\")"
+          },
+          {
+            "name": "Case label",
+            "expression": "SELECTEDVALUE(Issues[id],\"Select one case\")"
+          },
+          {
+            "name": "Control label",
+            "expression": "SELECTEDVALUE(Issues[control_label],\"Multiple controls\")"
+          },
+          {
+            "name": "Source label",
+            "expression": "SELECTEDVALUE(Issues[source_key],\"No single source\")"
+          },
+          {
+            "name": "Action label",
+            "expression": "SELECTEDVALUE(Issues[action],\"Drill through from a case ID\")"
+          },
+          {
+            "name": "Team label",
+            "expression": "SELECTEDVALUE(Issues[department],\"Multiple teams\")"
+          },
+          {
+            "name": "Owner label",
+            "expression": "COALESCE(SELECTEDVALUE(Issues[owner]),\"Unassigned\")"
+          },
+          {
+            "name": "State label",
+            "expression": "SELECTEDVALUE(Issues[state],\"Multiple states\")"
+          },
+          {
+            "name": "Severity label",
+            "expression": "SELECTEDVALUE(Issues[severity],\"Multiple levels\")"
+          },
+          {
+            "name": "Deadline label",
+            "expression": "SUBSTITUTE(LEFT(SELECTEDVALUE(Issues[deadline]),16),\"T\",\" \")"
+          },
+          {
+            "name": "Recovery label",
+            "expression": "IF(ISBLANK([Recovery rate]),\"No recorded loss\",FORMAT([Recovery rate],\"0.0%\"))"
           }
         ],
         "partitions": [
@@ -428,7 +561,7 @@
             "mode": "import",
             "source": {
               "type": "m",
-              "expression": "let\n    Database = Sql.Database(\"(localdb)\\Reconcile360\", \"Reconcile360DW\"),\n    Source = Database{[Schema=\"analytics\", Item=\"Operations\"]}[Data],\n    Projected = Table.SelectColumns(Source, {\"batch\", \"id\", \"source_key\", \"category\", \"severity\", \"department\", \"merchant\", \"exposure\", \"unallocated\", \"state\", \"created\", \"deadline\", \"loss\", \"recovered\", \"age_hours\", \"breach\", \"cause\", \"resolved\", \"owner\", \"action\"}),\n    Monthly = Table.TransformColumns(Projected, {{\"resolved\", each Text.Start(_, 7), type nullable text}}),\n    Grouped = Table.AddColumn(Monthly, \"reason_group\", each if [cause] = null or [cause] = \"\" then [category] else [cause], type text),\n    Typed = Table.TransformColumnTypes(Grouped, {{\"batch\", type text}, {\"id\", type text}, {\"source_key\", type text}, {\"category\", type text}, {\"severity\", type text}, {\"department\", type text}, {\"merchant\", type text}, {\"exposure\", Int64.Type}, {\"unallocated\", Int64.Type}, {\"state\", type text}, {\"created\", type text}, {\"deadline\", type text}, {\"loss\", Int64.Type}, {\"recovered\", Int64.Type}, {\"age_hours\", Int64.Type}, {\"breach\", Int64.Type}, {\"cause\", type text}, {\"resolved\", type text}, {\"owner\", type text}, {\"action\", type text}, {\"reason_group\", type text}}, \"en-US\")\nin\n    Typed"
+              "expression": "let\n    Database = Sql.Database(\"(localdb)\\Reconcile360\", \"Reconcile360DW\"),\n    Source = Database{[Schema=\"analytics\", Item=\"Operations\"]}[Data],\n    Projected = Table.SelectColumns(Source, {\"batch\", \"id\", \"source_key\", \"category\", \"severity\", \"department\", \"merchant\", \"exposure\", \"unallocated\", \"state\", \"created\", \"deadline\", \"loss\", \"recovered\", \"age_hours\", \"breach\", \"cause\", \"resolved\", \"owner\", \"action\"}),\n    Monthly = Table.TransformColumns(Projected, {{\"resolved\", each Text.Start(_, 7), type nullable text}}),\n    Labeled = Table.AddColumn(Monthly, \"control_label\", each Text.Proper(Text.Replace([category], \"_\", \" \"), \"en-US\"), type text),\n    Grouped = Table.AddColumn(Labeled, \"reason_group\", each if [cause] = null or [cause] = \"\" then [control_label] else [cause], type text),\n    Periods = Table.AddColumn(Grouped, \"resolution_period\", each if [resolved] = null then \"Still open\" else [resolved], type text),\n    Typed = Table.TransformColumnTypes(Periods, {{\"batch\", type text}, {\"id\", type text}, {\"source_key\", type text}, {\"category\", type text}, {\"severity\", type text}, {\"department\", type text}, {\"merchant\", type text}, {\"exposure\", Int64.Type}, {\"unallocated\", Int64.Type}, {\"state\", type text}, {\"created\", type text}, {\"deadline\", type text}, {\"loss\", Int64.Type}, {\"recovered\", Int64.Type}, {\"age_hours\", Int64.Type}, {\"breach\", Int64.Type}, {\"cause\", type text}, {\"resolved\", type text}, {\"owner\", type text}, {\"action\", type text}, {\"reason_group\", type text}, {\"control_label\", type text}, {\"resolution_period\", type text}}, \"en-US\")\nin\n    Typed"
             }
           }
         ]
@@ -592,6 +725,25 @@
             "name": "Rejected rows",
             "expression": "SUM(Quality[rejected])",
             "formatString": "#,0"
+          },
+          {
+            "name": "Received rows",
+            "expression": "SUM(Quality[received])",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Accepted rows",
+            "expression": "SUM(Quality[accepted])",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Repeat rate",
+            "expression": "DIVIDE([Duplicate rows],[Received rows])",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "Quality insight",
+            "expression": "VAR Sources = TOPN(1,VALUES(Quality[source]),[Duplicate rows],DESC,Quality[source],ASC)\nRETURN IF(ISBLANK([Received rows]),\"No quality records in this selection\",\n    IF([Duplicate rows]>0,SUBSTITUTE(MAXX(Sources,Quality[source]),\"_\",\" \") & \" accounts for \" &\n    FORMAT(DIVIDE(MAXX(Sources,[Duplicate rows]),[Duplicate rows]),\"0.0%\") & \" of repeated rows\",\n    \"No repeated rows\") & \"     /     \" & FORMAT([Failed loads],\"#,0\") & IF([Failed loads]=1,\" failed load\",\" failed loads\"))"
           }
         ],
         "partitions": [

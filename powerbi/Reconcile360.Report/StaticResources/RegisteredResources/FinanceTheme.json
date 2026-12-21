@@ -1,14 +1,14 @@
 {
   "name": "Reconcile360",
   "dataColors": [
-    "#2563EB",
-    "#142B49",
-    "#15803D",
-    "#D97706",
-    "#DC2626",
-    "#64748B"
+    "#2663D9",
+    "#008477",
+    "#C25C27",
+    "#536D91",
+    "#AC3841",
+    "#6878B7"
   ],
-  "background": "#F4F6F9",
-  "foreground": "#142B49",
-  "tableAccent": "#2563EB"
+  "background": "#FFFFFF",
+  "foreground": "#102E4C",
+  "tableAccent": "#007D74"
 }

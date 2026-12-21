@@ -2,7 +2,7 @@
 
 **Enterprise transaction reconciliation, revenue assurance and financial operations intelligence**
 
-Reconcile360 connects gateway events, settlement details and bank credits with synthetic order and fulfilment records. An operator can inspect a discrepancy, see its evidence and department, assign it and record the verified outcome. All example records are synthetic INR. There are no real customers, bank credentials, paid calls or live model results.
+Reconcile360 connects gateway events, settlement details and bank credits with synthetic order and fulfilment records. An operator can inspect a discrepancy, see its evidence and department, assign it and record the verified outcome. All example records are synthetic INR. The project uses no real customer records, bank credentials or paid calls.
 
 ## Review the project
 
@@ -16,7 +16,7 @@ Reconcile360 connects gateway events, settlement details and bank credits with s
 
 [![Executive Overview for the six synthetic batches](docs/screenshots/overview.png)](powerbi/README.md)
 
-Power BI Desktop rendered this test copy with embedded synthetic warehouse rows. [View all eight pages](powerbi/README.md#desktop-gallery). The current project also refreshed directly from LocalDB and passed all 175 SQL comparisons and six role checks.
+Headlines change with the batch selection. On the six-batch snapshot, Treasury accounts for 67.7% of gross exposure, but Payments has the largest overdue queue. [Explore all eight pages](powerbi/README.md#desktop-gallery). The report passed 217 SQL comparisons and six role checks on a direct LocalDB refresh.
 
 ## Get the project
 

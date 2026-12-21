@@ -15,6 +15,40 @@ table Payments
 	measure 'Success rate' = DIVIDE(CALCULATE([Attempts],Payments[status] IN {"CAPTURED","PROCESSED"}),[Attempts])
 		formatString: 0.00%
 
+	measure 'Link rate' = DIVIDE([Linked],[Attempts])
+		formatString: 0.00%
+
+	measure 'Payment insight' =
+			VAR Channels = TOPN(1, VALUES(Payments[channel]), [Unlinked], DESC, Payments[channel], ASC)
+			RETURN SWITCH(TRUE(), ISBLANK([Attempts]), "No payments in this selection",
+			    [Unlinked]=0, "All attempts are linked",
+			    UPPER(MAXX(Channels,Payments[channel])) & " accounts for " &
+			    FORMAT(MAXX(Channels,[Unlinked]),"#,0") & " of " & FORMAT([Unlinked],"#,0") &
+			    " unlinked attempts")
+
+	measure 'Batch label' = SELECTEDVALUE(Payments[batch],"Multiple batches")
+
+	measure 'Payment label' = SELECTEDVALUE(Payments[id],"Select one payment")
+
+	measure 'Order label' = SELECTEDVALUE(Payments[order_key],"No single order")
+
+	measure 'Channel label' = UPPER(SELECTEDVALUE(Payments[channel],"Multiple channels"))
+
+	measure 'Merchant label' = SELECTEDVALUE(Payments[merchant],"All merchants")
+
+	measure 'Status label' = SELECTEDVALUE(Payments[status],"Multiple statuses")
+
+	measure 'Month label' = SELECTEDVALUE(Payments[occurred],"Multiple months")
+
+	measure 'Link label' = SWITCH(TRUE(),NOT HASONEVALUE(Payments[id]),"Select a payment",[Linked]=1,"Linked","Unlinked")
+
+	measure 'Payment action label' =
+			SWITCH(TRUE(), NOT HASONEVALUE(Payments[id]),"Drill through from a payment ID",
+			        [Linked]=1,"Allocation found. Check bank credit separately.",
+			        SELECTEDVALUE(Payments[status]) IN {"CAPTURED","PROCESSED"},
+			        "Check settlement records against the payment reference.",
+			        "Check gateway status before investigating settlement.")
+
 	column batch
 		dataType: string
 		summarizeBy: none

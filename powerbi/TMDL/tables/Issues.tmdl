@@ -35,13 +35,76 @@ table Issues
 
 	measure 'Severity color' = SWITCH(SELECTEDVALUE(Issues[severity]),"Critical","#B91C1C","High","#92400E","Review","#1D4ED8","#334155")
 
-	measure 'SLA color' = IF([Breaches]>0,"#B91C1C","#166534")
+	measure 'SLA color' = IF([Open overdue]>0,"#AD313D","#006B60")
 
 	measure 'Resolution count' = CALCULATE([Issue count],NOT ISBLANK(Issues[resolved]))
 		formatString: #,0
 
-	measure 'Refund flags' = CALCULATE([Issue count],Issues[category]="EXCESS_REFUND")
+	measure 'Refund flags' = CALCULATE([Issue count],KEEPFILTERS(Issues[category]="EXCESS_REFUND"))
 		formatString: #,0
+
+	measure 'Open overdue' = COALESCE(CALCULATE([Open issues],KEEPFILTERS(Issues[breach]=1)),0)
+		formatString: #,0
+
+	measure 'Open overdue INR' = COALESCE(CALCULATE([Exposure INR],ISBLANK(Issues[resolved]),KEEPFILTERS(Issues[breach]=1)),0)
+		formatString: #,0.00
+
+	measure 'Overdue share' = DIVIDE([Open overdue],[Open issues])
+		formatString: 0.00%
+
+	measure 'Exposure share' = DIVIDE([Exposure INR],CALCULATE([Exposure INR],ALLSELECTED(Issues[department])))
+		formatString: 0.00%
+
+	measure 'Overview insight' =
+			VAR Teams = TOPN(1, VALUES(Issues[department]), [Exposure INR], DESC, Issues[department], ASC)
+			RETURN IF([Exposure INR]>0,
+			    MAXX(Teams, Issues[department]) & " holds " &
+			    FORMAT(DIVIDE(MAXX(Teams,[Exposure INR]),[Exposure INR]), "0.0%") & " of gross exposure",
+			    "No positive exposure in this selection") & "     /     " &
+			    FORMAT(COALESCE([Open issues],0),"#,0") & " open issues"
+
+	measure 'Revenue insight' =
+			VAR Causes = TOPN(1,VALUES(Issues[control_label]),[Exposure INR],DESC,Issues[control_label],ASC)
+			RETURN IF([Exposure INR]>0,
+			    MAXX(Causes,Issues[control_label]) & " accounts for " &
+			    FORMAT(DIVIDE(MAXX(Causes,[Exposure INR]),[Exposure INR]),"0.0%") & " of gross exposure",
+			    "No positive exposure in this selection")
+
+	measure 'Queue insight' =
+			VAR Teams = TOPN(1,VALUES(Issues[department]),[Open overdue],DESC,Issues[department],ASC)
+			RETURN IF([Open overdue]=0,"No open cases past deadline",
+			    MAXX(Teams,Issues[department]) & " has " & FORMAT(MAXX(Teams,[Open overdue]),"#,0") &
+			    " of " & FORMAT([Open overdue],"#,0") & " overdue cases") &
+			    "     /     " & FORMAT(COALESCE([Resolution count],0),"#,0") & " resolved"
+
+	measure 'Attribution insight' =
+			VAR Drivers = TOPN(1,VALUES(Issues[control_label]),[Unallocated INR],DESC,Issues[control_label],ASC)
+			VAR Remaining = ROUND([Unallocated INR]-MAXX(Drivers,[Unallocated INR]),2)
+			RETURN IF([Unallocated INR]>0,
+			  MAXX(Drivers,Issues[control_label]) &
+			  IF(Remaining>0, " leads   /   INR " & FORMAT(Remaining,"#,0.00") & " in other controls",
+			    " accounts for the entire balance"),
+			  "No value awaiting attribution")
+
+	measure 'Case label' = SELECTEDVALUE(Issues[id],"Select one case")
+
+	measure 'Control label' = SELECTEDVALUE(Issues[control_label],"Multiple controls")
+
+	measure 'Source label' = SELECTEDVALUE(Issues[source_key],"No single source")
+
+	measure 'Action label' = SELECTEDVALUE(Issues[action],"Drill through from a case ID")
+
+	measure 'Team label' = SELECTEDVALUE(Issues[department],"Multiple teams")
+
+	measure 'Owner label' = COALESCE(SELECTEDVALUE(Issues[owner]),"Unassigned")
+
+	measure 'State label' = SELECTEDVALUE(Issues[state],"Multiple states")
+
+	measure 'Severity label' = SELECTEDVALUE(Issues[severity],"Multiple levels")
+
+	measure 'Deadline label' = SUBSTITUTE(LEFT(SELECTEDVALUE(Issues[deadline]),16),"T"," ")
+
+	measure 'Recovery label' = IF(ISBLANK([Recovery rate]),"No recorded loss",FORMAT([Recovery rate],"0.0%"))
 
 	column batch
 		dataType: string
@@ -148,6 +211,16 @@ table Issues
 		summarizeBy: none
 		sourceColumn: reason_group
 
+	column control_label
+		dataType: string
+		summarizeBy: none
+		sourceColumn: control_label
+
+	column resolution_period
+		dataType: string
+		summarizeBy: none
+		sourceColumn: resolution_period
+
 	partition Issues = m
 		mode: import
 		source =
@@ -156,7 +229,9 @@ table Issues
 				    Source = Database{[Schema="analytics", Item="Operations"]}[Data],
 				    Projected = Table.SelectColumns(Source, {"batch", "id", "source_key", "category", "severity", "department", "merchant", "exposure", "unallocated", "state", "created", "deadline", "loss", "recovered", "age_hours", "breach", "cause", "resolved", "owner", "action"}),
 				    Monthly = Table.TransformColumns(Projected, {{"resolved", each Text.Start(_, 7), type nullable text}}),
-				    Grouped = Table.AddColumn(Monthly, "reason_group", each if [cause] = null or [cause] = "" then [category] else [cause], type text),
-				    Typed = Table.TransformColumnTypes(Grouped, {{"batch", type text}, {"id", type text}, {"source_key", type text}, {"category", type text}, {"severity", type text}, {"department", type text}, {"merchant", type text}, {"exposure", Int64.Type}, {"unallocated", Int64.Type}, {"state", type text}, {"created", type text}, {"deadline", type text}, {"loss", Int64.Type}, {"recovered", Int64.Type}, {"age_hours", Int64.Type}, {"breach", Int64.Type}, {"cause", type text}, {"resolved", type text}, {"owner", type text}, {"action", type text}, {"reason_group", type text}}, "en-US")
+				    Labeled = Table.AddColumn(Monthly, "control_label", each Text.Proper(Text.Replace([category], "_", " "), "en-US"), type text),
+				    Grouped = Table.AddColumn(Labeled, "reason_group", each if [cause] = null or [cause] = "" then [control_label] else [cause], type text),
+				    Periods = Table.AddColumn(Grouped, "resolution_period", each if [resolved] = null then "Still open" else [resolved], type text),
+				    Typed = Table.TransformColumnTypes(Periods, {{"batch", type text}, {"id", type text}, {"source_key", type text}, {"category", type text}, {"severity", type text}, {"department", type text}, {"merchant", type text}, {"exposure", Int64.Type}, {"unallocated", Int64.Type}, {"state", type text}, {"created", type text}, {"deadline", type text}, {"loss", Int64.Type}, {"recovered", Int64.Type}, {"age_hours", Int64.Type}, {"breach", Int64.Type}, {"cause", type text}, {"resolved", type text}, {"owner", type text}, {"action", type text}, {"reason_group", type text}, {"control_label", type text}, {"resolution_period", type text}}, "en-US")
 				in
 				    Typed

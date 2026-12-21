@@ -50,3 +50,11 @@ On 21 December 2026 the current Desktop report passed 175 independent value comp
 |Entire pipeline|3|Six successful loads, one failed attempt and 85.71% success across all attempts|
 
 The SQL reference aggregates each source separately before joining batches. Money and counts must match exactly. Rates use an absolute tolerance of 1e-10 and a missing denominator must leave the recovery rate blank. A separate synthetic check accepted correct rows and rejected five faults independently. These were a one-paise difference, a zero in place of a blank rate, a missing measure, a duplicate batch and a rate outside tolerance. The 175 comparisons exclude time-varying age and SLA metrics.
+
+### Analytics redesign and validation
+
+The final walkthrough copy refreshed directly from the eight SQL imports. All six active relationships, 65 DAX measures and six restricted role sessions passed the local verifier. All 217 comparisons matched SQL. This includes 31 metrics per batch, two metrics for each of 14 reasons, and three overall pipeline metrics. The seven additions per batch cover link rate, received rows, accepted rows, repeat rate, unresolved overdue count, overdue exposure and overdue share. For time-dependent checks, the SQL reference uses the Issues partition refresh timestamp. A deadline crossing during import can require a fresh comparison.
+
+The [gallery](../powerbi/README.md#desktop-gallery) shows all eight redesigned pages rendered in Desktop. A separate copy had three synthetic detail filters preselected for visual review. The drill-through bindings, source fields and return buttons were checked statically. The redesign review did not replay the full right-click sequence. Long IDs can truncate in the ranked tables. Their detail views show the full selected identifier.
+
+All 16 platform tests passed with SQL enabled. The report generator validated 113 schema-backed files including 99 visuals. Tests check filter synchronization, headline bindings, ranked tables, field references, non-overlapping layouts, accessibility labels, row filters and desktop pipe parsing. The first SQL run could not locate the instance that Desktop started. The adapter now verifies the dedicated master database path when using that instance's pipe. Local evidence is in artifacts/analytics-suite.xml and artifacts/desktop-checks.json.

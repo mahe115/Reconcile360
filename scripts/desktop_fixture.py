@@ -31,7 +31,11 @@ def create_fixture():
             partition = table["partitions"][0]["source"]
             expr = partition["expression"]
             schema, name = re.search(r'Schema="(\w+)", Item="(\w+)"', expr).groups()
-            columns = [c["sourceColumn"] for c in table["columns"] if c["name"] != "reason_group"]
+            columns = [
+                c["sourceColumn"]
+                for c in table["columns"]
+                if c["name"] not in {"control_label", "resolution_period", "reason_group"}
+            ]
             if not all(re.fullmatch(r"\w+", col) for col in columns):
                 raise ValueError("Invalid source column")
             fields = ", ".join(f"[{c}]" for c in columns)

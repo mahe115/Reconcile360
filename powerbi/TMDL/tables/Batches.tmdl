@@ -6,7 +6,7 @@ table Batches
 	measure 'Successful loads' = COUNTROWS(Batches)
 		formatString: #,0
 
-	measure 'Pipeline success' = DIVIDE([Successful loads],[Successful loads]+[Failed loads])
+	measure 'Pipeline success' = IF(NOT ISBLANK([Received rows]),DIVIDE([Successful loads],[Successful loads]+[Failed loads]))
 		formatString: 0.00%
 
 	measure 'Period label' = SWITCH(TRUE(),NOT ISFILTERED(Batches[batch]),"All batches",HASONEVALUE(Batches[batch]),SELECTEDVALUE(Batches[batch]),FORMAT(COUNTROWS(VALUES(Batches[batch])),"0") & " batches")

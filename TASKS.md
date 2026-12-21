@@ -17,6 +17,7 @@
 - [x] Power BI conditional formatting, built-in batch reset, role validation and verified screenshots
 - [x] Direct Desktop refresh and verification of all eight LocalDB imports with Windows authentication
 - [x] Compare 175 Desktop results against SQL across six batches, 14 reason groups and the full pipeline
+- [x] Redesign five analytics pages and three detail pages, add filtered headlines and validate 217 results against SQL
 - [x] Docker and hosted CI definitions, local replay of test commands
 - [x] Confirm the initial hosted Windows workflow and repeat the local SQLite startup test
 - [ ] Run the new Docker job and updated Windows checks on an authorized runner

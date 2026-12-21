@@ -12,6 +12,16 @@ from src.fixtures import rows, write
 from src.pipeline import load, prepare
 
 
+def test_desktop_pipe_rejects_nonlocal_names(tmp_path):
+    log = tmp_path / "error.log"
+    log.write_text(r"ready [ \\remote\pipe\LOCALDB#12AB\tsql\query ]", encoding="utf-16")
+    with pytest.raises(RuntimeError):
+        db.desktop_pipe(tmp_path)
+    local = r"\\.\pipe\LOCALDB#A123B456\tsql\query"
+    log.write_text(f"ready [ {local} ]", encoding="utf-16")
+    assert db.desktop_pipe(tmp_path) == local
+
+
 def test_one_credit_short(tmp_path):
     p = prepare(base=tmp_path)
     f = p / "sources/bank_statement.csv"
@@ -43,14 +53,20 @@ def test_bi_import_contract():
             schema, table = re.search(r'Schema="(\w+)", Item="(\w+)"', expr).groups()
             cols = [col["sourceColumn"] for col in t["columns"]]
             assert all(re.fullmatch(r"\w+", col) for col in cols)
-            projection = ", ".join(json.dumps(col) for col in cols if col != "reason_group")
+            projection = ", ".join(
+                json.dumps(col)
+                for col in cols
+                if col not in {"control_label", "resolution_period", "reason_group"}
+            )
             assert f"Table.SelectColumns(Source, {{{projection}}})" in expr
             query = (
                 "SELECT "
                 + ",".join(
-                    "COALESCE(NULLIF(cause,''),category) AS reason_group"
-                    if col == "reason_group"
-                    else f"[{col}]"
+                    {
+                        "reason_group": "COALESCE(NULLIF(cause,''),REPLACE(category,'_',' ')) AS reason_group",
+                        "control_label": "REPLACE(category,'_',' ') AS control_label",
+                        "resolution_period": "COALESCE(LEFT(resolved,7),'Still open') AS resolution_period",
+                    }.get(col, f"[{col}]")
                     for col in cols
                 )
                 + f" FROM [{schema}].[{table}]"

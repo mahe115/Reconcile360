@@ -1,6 +1,7 @@
 """The same relational contract targets LocalDB and disposable SQLite tests."""
 
 import os
+import re
 import subprocess
 from pathlib import Path
 
@@ -175,6 +176,16 @@ sa.Index("ix_bank_utr", bank.c.batch, bank.c.utr)
 sa.Index("ix_case_history", history.c.case_key, history.c.stamp)
 
 
+def desktop_pipe(instance):
+    """Read only the dedicated instance's local pipe if Desktop started it first."""
+    with (instance / "error.log").open(encoding="utf-16") as log:
+        for line in log:
+            match = re.search(r"\\\\\.\\pipe\\LOCALDB#[0-9a-fA-F]+\\tsql\\query(?=\s)", line)
+            if match:
+                return match.group()
+    raise RuntimeError("Dedicated LocalDB pipe unavailable")
+
+
 def connect(local=None):
     if local is None:
         local = os.getenv("R360_SQLITE")
@@ -191,11 +202,23 @@ def connect(local=None):
         return engine
     import pyodbc
 
-    subprocess.run(["sqllocaldb", "start", "Reconcile360"], check=True, capture_output=True)
-    info = subprocess.check_output(["sqllocaldb", "info", "Reconcile360"], text=True)
-    pipe = info.split("np:")[-1].strip()
-    if not pipe.startswith("\\\\.\\pipe\\LOCALDB#"):
-        raise RuntimeError("Dedicated LocalDB pipe unavailable")
+    def current_pipe():
+        info = subprocess.check_output(["sqllocaldb", "info", "Reconcile360"], text=True)
+        return info.partition("np:")[2].strip()
+
+    pipe = current_pipe()
+    if not pipe:
+        subprocess.run(["sqllocaldb", "start", "Reconcile360"], capture_output=True)
+        pipe = current_pipe()
+    desktop_started = not pipe
+    if desktop_started:
+        instance = (
+            Path(os.environ["LOCALAPPDATA"])
+            / "Microsoft/Microsoft SQL Server Local DB/Instances/Reconcile360"
+        )
+        pipe = desktop_pipe(instance)
+    if not re.fullmatch(r"\\\\\.\\pipe\\LOCALDB#[0-9a-fA-F]+\\tsql\\query", pipe):
+        raise RuntimeError("Unexpected LocalDB pipe")
 
     def open_db(db, auto=False):
         return pyodbc.connect(
@@ -209,6 +232,12 @@ def connect(local=None):
 
     admin = open_db("master", True)
     try:
+        if desktop_started:
+            master = admin.execute(
+                "SELECT physical_name FROM sys.master_files WHERE database_id=1 AND file_id=1"
+            ).fetchval()
+            if Path(master) != instance / "master.mdf":
+                raise RuntimeError("Unexpected LocalDB instance")
         if admin.execute("SELECT DB_ID('Reconcile360DW')").fetchval() is None:
             admin.execute("CREATE DATABASE Reconcile360DW")
     finally:

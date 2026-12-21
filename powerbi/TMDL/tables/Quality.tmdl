@@ -9,6 +9,22 @@ table Quality
 	measure 'Rejected rows' = SUM(Quality[rejected])
 		formatString: #,0
 
+	measure 'Received rows' = SUM(Quality[received])
+		formatString: #,0
+
+	measure 'Accepted rows' = SUM(Quality[accepted])
+		formatString: #,0
+
+	measure 'Repeat rate' = DIVIDE([Duplicate rows],[Received rows])
+		formatString: 0.00%
+
+	measure 'Quality insight' =
+			VAR Sources = TOPN(1,VALUES(Quality[source]),[Duplicate rows],DESC,Quality[source],ASC)
+			RETURN IF(ISBLANK([Received rows]),"No quality records in this selection",
+			    IF([Duplicate rows]>0,SUBSTITUTE(MAXX(Sources,Quality[source]),"_"," ") & " accounts for " &
+			    FORMAT(DIVIDE(MAXX(Sources,[Duplicate rows]),[Duplicate rows]),"0.0%") & " of repeated rows",
+			    "No repeated rows") & "     /     " & FORMAT([Failed loads],"#,0") & IF([Failed loads]=1," failed load"," failed loads"))
+
 	column batch
 		dataType: string
 		summarizeBy: none

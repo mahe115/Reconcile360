@@ -28,3 +28,7 @@ After restoring the engine, start Docker Compose from the repository root on a m
     docker compose down
 
 Both checks expect one development batch, 100 decisions and 72 review cases. The second run tests reuse of the same database. If startup fails, check **docker compose logs fixture** for engine restore errors, volume ownership or changed batch inputs. Preserve the existing volume when stopping the demo. Pick a separate Compose project name to isolate a new run.
+
+## Power BI and the LocalDB instance
+
+The Store version of Desktop can start the dedicated process before the command-line tools detect it. If the instance appears stopped while the report is connected, the SQL adapter and Desktop verifier can read the dedicated instance log to locate its local pipe. They check the path of the connected master database before using the warehouse. No credentials or pipe names need to be copied into configuration. Start the instance before opening the project when possible. Wait for each refresh to finish before requesting another.

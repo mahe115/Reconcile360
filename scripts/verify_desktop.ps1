@@ -37,6 +37,11 @@ function Read-ReportSql([string]$query) {
     $cmd=$sql.CreateCommand()
     $cmd.CommandTimeout=120
     $cmd.CommandText=$query
+    if ($query.Contains('@snapshot')) {
+        # Deadlines are UTC ISO strings. Compare with import time, not the later test time.
+        $cmd.Parameters.Add('@snapshot',[System.Data.SqlDbType]::VarChar,23).Value =
+            $model.Tables.Find('Issues').Partitions[0].RefreshedTime.ToString('yyyy-MM-ddTHH:mm:ss.fff')
+    }
     $table=New-Object System.Data.DataTable
     $reader=$cmd.ExecuteReader()
     try { $table.Load($reader) } finally { $reader.Close(); $cmd.Dispose() }
@@ -107,12 +112,23 @@ try {
     foreach($t in $model.Tables){
         if ($t.Partitions[0].State -ne 'Ready') { throw "Refresh required for $($t.Name)" }
     }
-    $sql.Open()
+    try { $sql.Open() } catch [System.Data.SqlClient.SqlException] {
+        # Store Desktop may own the running LocalDB process while the CLI reports Stopped.
+        $instance=Join-Path $env:LOCALAPPDATA 'Microsoft\Microsoft SQL Server Local DB\Instances\Reconcile360'
+        $match=Select-String -LiteralPath (Join-Path $instance 'error.log') -Pattern 'LOCALDB#[0-9A-Fa-f]+\\tsql\\query(?=\s)' | Select-Object -First 1
+        if (!$match) {throw}
+        $pipe=$match.Matches[0].Value
+        $sql.ConnectionString="Server=np:\\.\pipe\$pipe;Database=Reconcile360DW;Integrated Security=True;Connect Timeout=8"
+        $sql.Open()
+        $master=Read-ReportSql 'SELECT physical_name FROM sys.master_files WHERE database_id=1 AND file_id=1'
+        if ($master.physical_name -ne (Join-Path $instance 'master.mdf')) {throw 'Unexpected LocalDB instance'}
+    }
     # Aggregate each source at batch grain before joining. Keep successful loads with no issues.
     $reference=@(Read-ReportSql @'
 WITH payments AS (
  SELECT batch, COUNT(*) AttemptCount, SUM(amount) AttemptPaise, SUM(matched) LinkedCount,
         SUM(1-matched) UnlinkedCount,
+        AVG(CAST(matched AS float)) LinkRate,
         AVG(CASE WHEN status IN ('CAPTURED','PROCESSED') THEN 1e0 ELSE 0e0 END) SuccessRate
  FROM analytics.Payments GROUP BY batch
 ), decisions AS (
@@ -121,18 +137,24 @@ WITH payments AS (
  FROM gold.FactReconciliation GROUP BY batch
 ), issues AS (
  SELECT batch, COUNT(*) IssueCount, SUM(exposure) ExposurePaise, SUM(unallocated) UnallocatedPaise,
+        SUM(CASE WHEN resolved IS NULL AND deadline<@snapshot THEN 1 ELSE 0 END) Overdue,
+        SUM(CASE WHEN resolved IS NULL AND deadline<@snapshot THEN exposure ELSE 0 END) OverduePaise,
         SUM(loss) LossPaise, SUM(recovered) RecoveryPaise, COUNT(*)-COUNT(resolved) OpenCount,
         COUNT(resolved) ResolvedCount, SUM(CASE WHEN category='EXCESS_REFUND' THEN 1 ELSE 0 END) RefundFlags,
         CAST(SUM(recovered) AS float)/NULLIF(SUM(loss),0) RecoveryRate
  FROM analytics.Operations GROUP BY batch
 ), quality AS (
  SELECT batch, SUM(repeats) DuplicateCount, SUM(rejected) RejectedCount,
+        SUM(received) ReceivedRows,SUM(accepted) AcceptedRows,
+        CAST(SUM(repeats) AS float)/NULLIF(SUM(received),0) RepeatRate,
         CAST(SUM(accepted) AS float)/NULLIF(SUM(received),0) AcceptedRate
  FROM audit.DataQualityResults GROUP BY batch
 ), failures AS (
  SELECT batch, COUNT(*) FailedLoads FROM audit.FailedLoads GROUP BY batch
 )
-SELECT r.batch, p.AttemptCount,p.AttemptPaise,p.LinkedCount,p.UnlinkedCount,p.SuccessRate,
+SELECT r.batch, p.AttemptCount,p.AttemptPaise,p.LinkedCount,p.UnlinkedCount,p.SuccessRate,p.LinkRate,
+ q.ReceivedRows,q.AcceptedRows,q.RepeatRate,COALESCE(i.Overdue,0) Overdue,
+ COALESCE(i.OverduePaise,0) OverduePaise,CAST(i.Overdue AS float)/NULLIF(i.OpenCount,0) OverdueShare,
  d.CaseCount,d.ReconciledShare,b.DeltaPaise,f.RefundPaise,q.DuplicateCount,q.RejectedCount,q.AcceptedRate,
  COALESCE(i.IssueCount,0) IssueCount, i.ExposurePaise,i.UnallocatedPaise,i.LossPaise,i.RecoveryPaise,
  COALESCE(i.OpenCount,0) OpenCount,COALESCE(i.ResolvedCount,0) ResolvedCount,
@@ -153,6 +175,9 @@ ORDER BY r.batch
 EVALUATE SUMMARIZECOLUMNS(Batches[batch],
  "AttemptCount",[Attempts],"AttemptPaise",ROUND([Attempted INR]*100,0),"LinkedCount",[Linked],
  "UnlinkedCount",[Unlinked],"SuccessRate",COALESCE([Success rate],0),
+ "LinkRate",[Link rate],"ReceivedRows",[Received rows],"AcceptedRows",[Accepted rows],
+ "RepeatRate",[Repeat rate],"Overdue",[Open overdue],"OverdueShare",[Overdue share],
+ "OverduePaise",ROUND([Open overdue INR]*100,0),
  "CaseCount",[Case count],"ReconciledShare",COALESCE([Reconciled share],0),
  "DeltaPaise",ROUND([Settlement delta INR]*100,0),"RefundPaise",ROUND([Refund INR]*100,0),
  "DuplicateCount",[Duplicate rows],"RejectedCount",[Rejected rows],"IssueCount",COALESCE([Issue count],0),
@@ -165,7 +190,7 @@ ORDER BY Batches[batch]
 '@)
     if (!$reference.Count) {throw 'No loaded SQL batches to verify'}
     $metrics=@($reference[0].Table.Columns.ColumnName | Where-Object {$_ -ne 'batch'})
-    $ratios='SuccessRate','ReconciledShare','RecoveryRate','AcceptedRate','PipelineSuccess'
+    $ratios='SuccessRate','ReconciledShare','RecoveryRate','AcceptedRate','PipelineSuccess','LinkRate','RepeatRate','OverdueShare'
     Assert-ReportValues $actual $reference 'batch' $metrics $ratios
     # Failed attempts may exist without a corresponding successful batch.
     $loads=@(Read-ReportSql @'
@@ -183,8 +208,8 @@ EVALUATE ROW("LoadScope","all","SuccessfulLoads",[Successful loads],
     # RANGE includes every tied reason in the cumulative numerator, just like the report.
     $reasons=@(Read-ReportSql @'
 WITH causes AS (
- SELECT COALESCE(NULLIF(cause,''),category) reason_group,SUM(exposure) amount
- FROM analytics.Operations GROUP BY COALESCE(NULLIF(cause,''),category)
+ SELECT COALESCE(NULLIF(cause,''),REPLACE(category,'_',' ')) reason_group,SUM(exposure) amount
+ FROM analytics.Operations GROUP BY COALESCE(NULLIF(cause,''),REPLACE(category,'_',' '))
 )
 SELECT reason_group,amount ExposurePaise,
  CAST(SUM(amount) OVER(ORDER BY amount DESC RANGE UNBOUNDED PRECEDING) AS float)

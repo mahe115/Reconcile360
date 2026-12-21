@@ -79,3 +79,62 @@ def test_roles_cover_queue_and_deny_other_facts():
         m = t["partitions"][0]["source"]["expression"]
         assert 'Sql.Database("(localdb)\\Reconcile360", "Reconcile360DW")' in m
         assert "Query=" not in m and "Table.SelectColumns" in m
+
+
+def test_headlines_ranked_tables_and_record_details():
+    measures = {m["name"]: m["expression"] for t in MODEL["tables"] for m in t["measures"]}
+    headlines = (
+        "Overview insight",
+        "Payment insight",
+        "Revenue insight",
+        "Queue insight",
+        "Quality insight",
+    )
+    for page, headline in zip(PAGES[:5], headlines, strict=True):
+        items = list(visuals(page).values())
+        assert "TOPN(" in measures[headline]
+        assert any(
+            ref["queryRef"].endswith("." + headline)
+            for v in items
+            if v["visualType"] == "card"
+            for ref in v["query"]["queryState"]["Values"]["projections"]
+        )
+        for v in items:
+            if v["visualType"] == "tableEx":
+                assert v["query"]["sortDefinition"]["sort"][0]["direction"] == "Descending"
+                assert len(v["objects"]["columnWidth"]) == len(
+                    v["query"]["queryState"]["Values"]["projections"]
+                )
+    for page, expected in zip(
+        PAGES[5:],
+        [
+            {"Payment label", "Order label", "Link label", "Payment action label"},
+            {"Case label", "Deadline label", "Source label", "Action label", "Recovery label"},
+            {"Merchant label", "Success rate", "Unlinked", "Attempted INR"},
+        ],
+        strict=True,
+    ):
+        metrics = {
+            ref["field"]["Measure"]["Property"]
+            for v in visuals(page).values()
+            if v["visualType"] == "card"
+            for ref in v["query"]["queryState"]["Values"]["projections"]
+        }
+        assert expected <= metrics
+
+
+def test_visual_layout_and_labels():
+    for page in PAGES:
+        boxes = []
+        for path in (REPORT / "pages" / page / "visuals").glob("*/visual.json"):
+            item = json.loads(path.read_bytes())
+            pos = item["position"]
+            x, y = pos["x"], pos["y"]
+            end_x, end_y = x + pos["width"], y + pos["height"]
+            assert 0 <= x < end_x <= 1280 and 0 <= y < end_y <= 720
+            for left, top, right, bottom in boxes:
+                assert end_x <= left or x >= right or end_y <= top or y >= bottom, path
+            boxes.append((x, y, end_x, end_y))
+            objects = item["visual"]["visualContainerObjects"]
+            label = objects["general"][0]["properties"]["altText"]["expr"]["Literal"]["Value"]
+            assert label.strip("'") and "?" not in label
