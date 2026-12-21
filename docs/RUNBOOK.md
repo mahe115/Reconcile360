@@ -16,3 +16,15 @@ R360_SQLITE selects a local file only for tests, R360_TEST_SQL=1 enables databas
 - SQL validation requires SHOWPLAN permission in this dedicated instance. Plans are saved under artifacts. No global database settings are changed.
 - The local workbook requires Excel for pivot creation. Close it before replacing generated outputs. If the editor cannot open a PBIP, follow powerbi/README.md.
 - Run Python without -O. Tests and reference checks use assertions. Estimate timings on your machine before choosing batch sizes.
+
+## Docker demo
+
+After restoring the engine, start Docker Compose from the repository root on a machine with Docker installed. The container uses an unprivileged account and the named fixture volume. Only the loopback port is exposed. Keep 8000 free and start with a clean demo volume.
+
+    docker compose up --build --wait --wait-timeout 90
+    python scripts/check_fixture.py
+    docker compose up --force-recreate --wait --wait-timeout 90
+    python scripts/check_fixture.py
+    docker compose down
+
+Both checks expect one development batch, 100 decisions and 72 review cases. The second run tests reuse of the same database. If startup fails, check **docker compose logs fixture** for engine restore errors, volume ownership or changed batch inputs. Preserve the existing volume when stopping the demo. Pick a separate Compose project name to isolate a new run.

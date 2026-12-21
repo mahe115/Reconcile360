@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 
 import pytest
 import sqlalchemy as sa
@@ -38,8 +39,22 @@ def test_bi_import_contract():
         result = {}
         for t in model["tables"]:
             expr = t["partitions"][0]["source"]["expression"]
-            query = expr.split('[Query="')[1].split('"]')[0]
-            assert query.startswith("SELECT ") and ";" not in query
+            assert "Query=" not in expr
+            schema, table = re.search(r'Schema="(\w+)", Item="(\w+)"', expr).groups()
+            cols = [col["sourceColumn"] for col in t["columns"]]
+            assert all(re.fullmatch(r"\w+", col) for col in cols)
+            projection = ", ".join(json.dumps(col) for col in cols if col != "reason_group")
+            assert f"Table.SelectColumns(Source, {{{projection}}})" in expr
+            query = (
+                "SELECT "
+                + ",".join(
+                    "COALESCE(NULLIF(cause,''),category) AS reason_group"
+                    if col == "reason_group"
+                    else f"[{col}]"
+                    for col in cols
+                )
+                + f" FROM [{schema}].[{table}]"
+            )
             dataset = c.exec_driver_sql(query)
             assert list(dataset.keys()) == [col["sourceColumn"] for col in t["columns"]]
             result[t["name"]] = dataset.mappings().all()

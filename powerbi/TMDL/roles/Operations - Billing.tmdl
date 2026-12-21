@@ -1,0 +1,16 @@
+role 'Operations - Billing'
+	modelPermission: read
+
+	tablePermission Payments = FALSE()
+
+	tablePermission Cases = FALSE()
+
+	tablePermission Issues = Issues[department] = "Billing"
+
+	tablePermission BankControl = FALSE()
+
+	tablePermission Refunds = FALSE()
+
+	tablePermission Quality = FALSE()
+
+	tablePermission Failures = FALSE()

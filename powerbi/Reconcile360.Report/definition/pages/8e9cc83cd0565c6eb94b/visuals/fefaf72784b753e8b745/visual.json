@@ -3,10 +3,10 @@
   "name": "fefaf72784b753e8b745",
   "position": {
     "x": 20,
-    "y": 20,
+    "y": 90,
     "z": 56,
     "width": 1240,
-    "height": 680,
+    "height": 610,
     "tabOrder": 56
   },
   "visual": {
@@ -105,7 +105,18 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "12D"
+                  "Value": "11D"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#142B49'"
+                    }
+                  }
                 }
               }
             },
@@ -113,6 +124,37 @@
               "expr": {
                 "Literal": {
                   "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "background": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#FFFFFF'"
+                    }
+                  }
+                }
+              }
+            },
+            "transparency": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
                 }
               }
             }

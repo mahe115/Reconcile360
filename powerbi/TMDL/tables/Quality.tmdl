@@ -41,4 +41,11 @@ table Quality
 
 	partition Quality = m
 		mode: import
-		source = Sql.Database("(localdb)\Reconcile360","Reconcile360DW",[Query="SELECT [batch],[source],[received],[accepted],[repeats],[rejected] FROM audit.DataQualityResults"])
+		source =
+				let
+				    Database = Sql.Database("(localdb)\Reconcile360", "Reconcile360DW"),
+				    Source = Database{[Schema="audit", Item="DataQualityResults"]}[Data],
+				    Projected = Table.SelectColumns(Source, {"batch", "source", "received", "accepted", "repeats", "rejected"}),
+				    Typed = Table.TransformColumnTypes(Projected, {{"batch", type text}, {"source", type text}, {"received", Int64.Type}, {"accepted", Int64.Type}, {"repeats", Int64.Type}, {"rejected", Int64.Type}}, "en-US")
+				in
+				    Typed

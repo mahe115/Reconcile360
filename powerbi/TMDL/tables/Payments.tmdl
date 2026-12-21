@@ -62,4 +62,12 @@ table Payments
 
 	partition Payments = m
 		mode: import
-		source = Sql.Database("(localdb)\Reconcile360","Reconcile360DW",[Query="SELECT [batch],[id],[order_key],LEFT([occurred],7) AS [occurred],[channel],[merchant],[amount],[status],[matched] FROM analytics.Payments"])
+		source =
+				let
+				    Database = Sql.Database("(localdb)\Reconcile360", "Reconcile360DW"),
+				    Source = Database{[Schema="analytics", Item="Payments"]}[Data],
+				    Projected = Table.SelectColumns(Source, {"batch", "id", "order_key", "occurred", "channel", "merchant", "amount", "status", "matched"}),
+				    Monthly = Table.TransformColumns(Projected, {{"occurred", each Text.Start(_, 7), type nullable text}}),
+				    Typed = Table.TransformColumnTypes(Monthly, {{"batch", type text}, {"id", type text}, {"order_key", type text}, {"occurred", type text}, {"channel", type text}, {"merchant", type text}, {"amount", Int64.Type}, {"status", type text}, {"matched", Int64.Type}}, "en-US")
+				in
+				    Typed

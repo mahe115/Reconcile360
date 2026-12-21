@@ -20,4 +20,11 @@ table Failures
 
 	partition Failures = m
 		mode: import
-		source = Sql.Database("(localdb)\Reconcile360","Reconcile360DW",[Query="SELECT [batch],[started],[reason] FROM audit.FailedLoads"])
+		source =
+				let
+				    Database = Sql.Database("(localdb)\Reconcile360", "Reconcile360DW"),
+				    Source = Database{[Schema="audit", Item="FailedLoads"]}[Data],
+				    Projected = Table.SelectColumns(Source, {"batch", "started", "reason"}),
+				    Typed = Table.TransformColumnTypes(Projected, {{"batch", type text}, {"started", type text}, {"reason", type text}}, "en-US")
+				in
+				    Typed

@@ -36,23 +36,10 @@
                       "Entity": "Issues"
                     }
                   },
-                  "Property": "category"
+                  "Property": "department"
                 }
               },
-              "queryRef": "Issues.category"
-            },
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Issues"
-                    }
-                  },
-                  "Property": "state"
-                }
-              },
-              "queryRef": "Issues.state"
+              "queryRef": "Issues.department"
             },
             {
               "field": {
@@ -75,10 +62,10 @@
                       "Entity": "Issues"
                     }
                   },
-                  "Property": "department"
+                  "Property": "state"
                 }
               },
-              "queryRef": "Issues.department"
+              "queryRef": "Issues.state"
             },
             {
               "field": {
@@ -88,10 +75,10 @@
                       "Entity": "Issues"
                     }
                   },
-                  "Property": "Exposure INR"
+                  "Property": "Average hours"
                 }
               },
-              "queryRef": "Issues.Exposure INR"
+              "queryRef": "Issues.Average hours"
             },
             {
               "field": {
@@ -101,10 +88,23 @@
                       "Entity": "Issues"
                     }
                   },
-                  "Property": "Unallocated INR"
+                  "Property": "Breaches"
                 }
               },
-              "queryRef": "Issues.Unallocated INR"
+              "queryRef": "Issues.Breaches"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Issues"
+                    }
+                  },
+                  "Property": "SLA met"
+                }
+              },
+              "queryRef": "Issues.SLA met"
             }
           ]
         }
@@ -131,7 +131,18 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "12D"
+                  "Value": "11D"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#142B49'"
+                    }
+                  }
                 }
               }
             },
@@ -142,6 +153,71 @@
                 }
               }
             }
+          }
+        }
+      ],
+      "background": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#FFFFFF'"
+                    }
+                  }
+                }
+              }
+            },
+            "transparency": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "objects": {
+      "values": [
+        {
+          "properties": {
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "Issues"
+                        }
+                      },
+                      "Property": "Severity color"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "Issues.severity",
+            "data": [
+              {
+                "dataViewWildcard": {
+                  "matchingOption": 1
+                }
+              }
+            ]
           }
         }
       ]

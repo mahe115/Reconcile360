@@ -50,7 +50,7 @@
           },
           {
             "name": "Period label",
-            "expression": "\"Reconcile360 | \" & SELECTEDVALUE(Batches[batch],\"All batches\")"
+            "expression": "SWITCH(TRUE(),NOT ISFILTERED(Batches[batch]),\"All batches\",HASONEVALUE(Batches[batch]),SELECTEDVALUE(Batches[batch]),FORMAT(COUNTROWS(VALUES(Batches[batch])),\"0\") & \" batches\")"
           }
         ],
         "partitions": [
@@ -59,7 +59,7 @@
             "mode": "import",
             "source": {
               "type": "m",
-              "expression": "Sql.Database(\"(localdb)\\Reconcile360\",\"Reconcile360DW\",[Query=\"SELECT [batch],[started],[events],[elapsed_ms] FROM audit.PipelineRuns\"])"
+              "expression": "let\n    Database = Sql.Database(\"(localdb)\\Reconcile360\", \"Reconcile360DW\"),\n    Source = Database{[Schema=\"audit\", Item=\"PipelineRuns\"]}[Data],\n    Projected = Table.SelectColumns(Source, {\"batch\", \"started\", \"events\", \"elapsed_ms\"}),\n    Typed = Table.TransformColumnTypes(Projected, {{\"batch\", type text}, {\"started\", type text}, {\"events\", Int64.Type}, {\"elapsed_ms\", Int64.Type}}, \"en-US\")\nin\n    Typed"
             }
           }
         ]
@@ -155,7 +155,7 @@
             "mode": "import",
             "source": {
               "type": "m",
-              "expression": "Sql.Database(\"(localdb)\\Reconcile360\",\"Reconcile360DW\",[Query=\"SELECT [batch],[id],[order_key],LEFT([occurred],7) AS [occurred],[channel],[merchant],[amount],[status],[matched] FROM analytics.Payments\"])"
+              "expression": "let\n    Database = Sql.Database(\"(localdb)\\Reconcile360\", \"Reconcile360DW\"),\n    Source = Database{[Schema=\"analytics\", Item=\"Payments\"]}[Data],\n    Projected = Table.SelectColumns(Source, {\"batch\", \"id\", \"order_key\", \"occurred\", \"channel\", \"merchant\", \"amount\", \"status\", \"matched\"}),\n    Monthly = Table.TransformColumns(Projected, {{\"occurred\", each Text.Start(_, 7), type nullable text}}),\n    Typed = Table.TransformColumnTypes(Monthly, {{\"batch\", type text}, {\"id\", type text}, {\"order_key\", type text}, {\"occurred\", type text}, {\"channel\", type text}, {\"merchant\", type text}, {\"amount\", Int64.Type}, {\"status\", type text}, {\"matched\", Int64.Type}}, \"en-US\")\nin\n    Typed"
             }
           }
         ]
@@ -212,7 +212,7 @@
             "mode": "import",
             "source": {
               "type": "m",
-              "expression": "Sql.Database(\"(localdb)\\Reconcile360\",\"Reconcile360DW\",[Query=\"SELECT [batch],[id],[outcome],[category],[amount] FROM gold.FactReconciliation\"])"
+              "expression": "let\n    Database = Sql.Database(\"(localdb)\\Reconcile360\", \"Reconcile360DW\"),\n    Source = Database{[Schema=\"gold\", Item=\"FactReconciliation\"]}[Data],\n    Projected = Table.SelectColumns(Source, {\"batch\", \"id\", \"outcome\", \"category\", \"amount\"}),\n    Typed = Table.TransformColumnTypes(Projected, {{\"batch\", type text}, {\"id\", type text}, {\"outcome\", type text}, {\"category\", type text}, {\"amount\", Int64.Type}}, \"en-US\")\nin\n    Typed"
             }
           }
         ]
@@ -229,6 +229,12 @@
           {
             "name": "id",
             "sourceColumn": "id",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "source_key",
+            "sourceColumn": "source_key",
             "dataType": "string",
             "summarizeBy": "none"
           },
@@ -321,6 +327,24 @@
             "sourceColumn": "resolved",
             "dataType": "string",
             "summarizeBy": "none"
+          },
+          {
+            "name": "owner",
+            "sourceColumn": "owner",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "action",
+            "sourceColumn": "action",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "reason_group",
+            "sourceColumn": "reason_group",
+            "dataType": "string",
+            "summarizeBy": "none"
           }
         ],
         "measures": [
@@ -366,8 +390,26 @@
           },
           {
             "name": "Pareto share",
-            "expression": "VAR CurrentValue = [Exposure INR] RETURN DIVIDE(SUMX(FILTER(ALLSELECTED(Issues[category]),[Exposure INR]>=CurrentValue),[Exposure INR]),CALCULATE([Exposure INR],ALLSELECTED(Issues[category])))",
+            "expression": "VAR CurrentValue = [Exposure INR] RETURN DIVIDE(SUMX(FILTER(ALLSELECTED(Issues[reason_group]),[Exposure INR]>=CurrentValue),[Exposure INR]),CALCULATE([Exposure INR],ALLSELECTED(Issues[reason_group])))",
             "formatString": "0.00%"
+          },
+          {
+            "name": "Recovery rate",
+            "expression": "DIVIDE([Recovered INR],[Loss INR])",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "SLA met",
+            "expression": "DIVIDE([Issue count]-[Breaches],[Issue count])",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "Severity color",
+            "expression": "SWITCH(SELECTEDVALUE(Issues[severity]),\"Critical\",\"#B91C1C\",\"High\",\"#92400E\",\"Review\",\"#1D4ED8\",\"#334155\")"
+          },
+          {
+            "name": "SLA color",
+            "expression": "IF([Breaches]>0,\"#B91C1C\",\"#166534\")"
           },
           {
             "name": "Resolution count",
@@ -386,7 +428,7 @@
             "mode": "import",
             "source": {
               "type": "m",
-              "expression": "Sql.Database(\"(localdb)\\Reconcile360\",\"Reconcile360DW\",[Query=\"SELECT [batch],[id],[category],[severity],[department],[merchant],[exposure],[unallocated],[state],[created],[deadline],[loss],[recovered],[age_hours],[breach],[cause],LEFT([resolved],7) AS [resolved] FROM analytics.Operations\"])"
+              "expression": "let\n    Database = Sql.Database(\"(localdb)\\Reconcile360\", \"Reconcile360DW\"),\n    Source = Database{[Schema=\"analytics\", Item=\"Operations\"]}[Data],\n    Projected = Table.SelectColumns(Source, {\"batch\", \"id\", \"source_key\", \"category\", \"severity\", \"department\", \"merchant\", \"exposure\", \"unallocated\", \"state\", \"created\", \"deadline\", \"loss\", \"recovered\", \"age_hours\", \"breach\", \"cause\", \"resolved\", \"owner\", \"action\"}),\n    Monthly = Table.TransformColumns(Projected, {{\"resolved\", each Text.Start(_, 7), type nullable text}}),\n    Grouped = Table.AddColumn(Monthly, \"reason_group\", each if [cause] = null or [cause] = \"\" then [category] else [cause], type text),\n    Typed = Table.TransformColumnTypes(Grouped, {{\"batch\", type text}, {\"id\", type text}, {\"source_key\", type text}, {\"category\", type text}, {\"severity\", type text}, {\"department\", type text}, {\"merchant\", type text}, {\"exposure\", Int64.Type}, {\"unallocated\", Int64.Type}, {\"state\", type text}, {\"created\", type text}, {\"deadline\", type text}, {\"loss\", Int64.Type}, {\"recovered\", Int64.Type}, {\"age_hours\", Int64.Type}, {\"breach\", Int64.Type}, {\"cause\", type text}, {\"resolved\", type text}, {\"owner\", type text}, {\"action\", type text}, {\"reason_group\", type text}}, \"en-US\")\nin\n    Typed"
             }
           }
         ]
@@ -444,7 +486,7 @@
             "mode": "import",
             "source": {
               "type": "m",
-              "expression": "Sql.Database(\"(localdb)\\Reconcile360\",\"Reconcile360DW\",[Query=\"SELECT [batch],[id],[settled],[net],[delta],[credits] FROM analytics.SettlementControl\"])"
+              "expression": "let\n    Database = Sql.Database(\"(localdb)\\Reconcile360\", \"Reconcile360DW\"),\n    Source = Database{[Schema=\"analytics\", Item=\"SettlementControl\"]}[Data],\n    Projected = Table.SelectColumns(Source, {\"batch\", \"id\", \"settled\", \"net\", \"delta\", \"credits\"}),\n    Typed = Table.TransformColumnTypes(Projected, {{\"batch\", type text}, {\"id\", type text}, {\"settled\", type text}, {\"net\", Int64.Type}, {\"delta\", Int64.Type}, {\"credits\", Int64.Type}}, \"en-US\")\nin\n    Typed"
             }
           }
         ]
@@ -490,7 +532,7 @@
             "mode": "import",
             "source": {
               "type": "m",
-              "expression": "Sql.Database(\"(localdb)\\Reconcile360\",\"Reconcile360DW\",[Query=\"SELECT [batch],[id],[amount],[occurred] FROM analytics.Refunds\"])"
+              "expression": "let\n    Database = Sql.Database(\"(localdb)\\Reconcile360\", \"Reconcile360DW\"),\n    Source = Database{[Schema=\"analytics\", Item=\"Refunds\"]}[Data],\n    Projected = Table.SelectColumns(Source, {\"batch\", \"id\", \"amount\", \"occurred\"}),\n    Typed = Table.TransformColumnTypes(Projected, {{\"batch\", type text}, {\"id\", type text}, {\"amount\", Int64.Type}, {\"occurred\", type text}}, \"en-US\")\nin\n    Typed"
             }
           }
         ]
@@ -558,7 +600,7 @@
             "mode": "import",
             "source": {
               "type": "m",
-              "expression": "Sql.Database(\"(localdb)\\Reconcile360\",\"Reconcile360DW\",[Query=\"SELECT [batch],[source],[received],[accepted],[repeats],[rejected] FROM audit.DataQualityResults\"])"
+              "expression": "let\n    Database = Sql.Database(\"(localdb)\\Reconcile360\", \"Reconcile360DW\"),\n    Source = Database{[Schema=\"audit\", Item=\"DataQualityResults\"]}[Data],\n    Projected = Table.SelectColumns(Source, {\"batch\", \"source\", \"received\", \"accepted\", \"repeats\", \"rejected\"}),\n    Typed = Table.TransformColumnTypes(Projected, {{\"batch\", type text}, {\"source\", type text}, {\"received\", Int64.Type}, {\"accepted\", Int64.Type}, {\"repeats\", Int64.Type}, {\"rejected\", Int64.Type}}, \"en-US\")\nin\n    Typed"
             }
           }
         ]
@@ -598,7 +640,7 @@
             "mode": "import",
             "source": {
               "type": "m",
-              "expression": "Sql.Database(\"(localdb)\\Reconcile360\",\"Reconcile360DW\",[Query=\"SELECT [batch],[started],[reason] FROM audit.FailedLoads\"])"
+              "expression": "let\n    Database = Sql.Database(\"(localdb)\\Reconcile360\", \"Reconcile360DW\"),\n    Source = Database{[Schema=\"audit\", Item=\"FailedLoads\"]}[Data],\n    Projected = Table.SelectColumns(Source, {\"batch\", \"started\", \"reason\"}),\n    Typed = Table.TransformColumnTypes(Projected, {{\"batch\", type text}, {\"started\", type text}, {\"reason\", type text}}, \"en-US\")\nin\n    Typed"
             }
           }
         ]
@@ -646,6 +688,212 @@
         "fromColumn": "batch",
         "toTable": "Batches",
         "toColumn": "batch"
+      }
+    ],
+    "roles": [
+      {
+        "name": "Operations - Billing",
+        "modelPermission": "read",
+        "tablePermissions": [
+          {
+            "name": "Payments",
+            "filterExpression": "FALSE()"
+          },
+          {
+            "name": "Cases",
+            "filterExpression": "FALSE()"
+          },
+          {
+            "name": "Issues",
+            "filterExpression": "Issues[department] = \"Billing\""
+          },
+          {
+            "name": "BankControl",
+            "filterExpression": "FALSE()"
+          },
+          {
+            "name": "Refunds",
+            "filterExpression": "FALSE()"
+          },
+          {
+            "name": "Quality",
+            "filterExpression": "FALSE()"
+          },
+          {
+            "name": "Failures",
+            "filterExpression": "FALSE()"
+          }
+        ]
+      },
+      {
+        "name": "Operations - Collections",
+        "modelPermission": "read",
+        "tablePermissions": [
+          {
+            "name": "Payments",
+            "filterExpression": "FALSE()"
+          },
+          {
+            "name": "Cases",
+            "filterExpression": "FALSE()"
+          },
+          {
+            "name": "Issues",
+            "filterExpression": "Issues[department] = \"Collections\""
+          },
+          {
+            "name": "BankControl",
+            "filterExpression": "FALSE()"
+          },
+          {
+            "name": "Refunds",
+            "filterExpression": "FALSE()"
+          },
+          {
+            "name": "Quality",
+            "filterExpression": "FALSE()"
+          },
+          {
+            "name": "Failures",
+            "filterExpression": "FALSE()"
+          }
+        ]
+      },
+      {
+        "name": "Operations - Finance",
+        "modelPermission": "read",
+        "tablePermissions": [
+          {
+            "name": "Payments",
+            "filterExpression": "FALSE()"
+          },
+          {
+            "name": "Cases",
+            "filterExpression": "FALSE()"
+          },
+          {
+            "name": "Issues",
+            "filterExpression": "Issues[department] = \"Finance\""
+          },
+          {
+            "name": "BankControl",
+            "filterExpression": "FALSE()"
+          },
+          {
+            "name": "Refunds",
+            "filterExpression": "FALSE()"
+          },
+          {
+            "name": "Quality",
+            "filterExpression": "FALSE()"
+          },
+          {
+            "name": "Failures",
+            "filterExpression": "FALSE()"
+          }
+        ]
+      },
+      {
+        "name": "Operations - Fulfilment",
+        "modelPermission": "read",
+        "tablePermissions": [
+          {
+            "name": "Payments",
+            "filterExpression": "FALSE()"
+          },
+          {
+            "name": "Cases",
+            "filterExpression": "FALSE()"
+          },
+          {
+            "name": "Issues",
+            "filterExpression": "Issues[department] = \"Fulfilment\""
+          },
+          {
+            "name": "BankControl",
+            "filterExpression": "FALSE()"
+          },
+          {
+            "name": "Refunds",
+            "filterExpression": "FALSE()"
+          },
+          {
+            "name": "Quality",
+            "filterExpression": "FALSE()"
+          },
+          {
+            "name": "Failures",
+            "filterExpression": "FALSE()"
+          }
+        ]
+      },
+      {
+        "name": "Operations - Payments",
+        "modelPermission": "read",
+        "tablePermissions": [
+          {
+            "name": "Payments",
+            "filterExpression": "FALSE()"
+          },
+          {
+            "name": "Cases",
+            "filterExpression": "FALSE()"
+          },
+          {
+            "name": "Issues",
+            "filterExpression": "Issues[department] = \"Payments\""
+          },
+          {
+            "name": "BankControl",
+            "filterExpression": "FALSE()"
+          },
+          {
+            "name": "Refunds",
+            "filterExpression": "FALSE()"
+          },
+          {
+            "name": "Quality",
+            "filterExpression": "FALSE()"
+          },
+          {
+            "name": "Failures",
+            "filterExpression": "FALSE()"
+          }
+        ]
+      },
+      {
+        "name": "Operations - Treasury",
+        "modelPermission": "read",
+        "tablePermissions": [
+          {
+            "name": "Payments",
+            "filterExpression": "FALSE()"
+          },
+          {
+            "name": "Cases",
+            "filterExpression": "FALSE()"
+          },
+          {
+            "name": "Issues",
+            "filterExpression": "Issues[department] = \"Treasury\""
+          },
+          {
+            "name": "BankControl",
+            "filterExpression": "FALSE()"
+          },
+          {
+            "name": "Refunds",
+            "filterExpression": "FALSE()"
+          },
+          {
+            "name": "Quality",
+            "filterExpression": "FALSE()"
+          },
+          {
+            "name": "Failures",
+            "filterExpression": "FALSE()"
+          }
+        ]
       }
     ],
     "defaultPowerBIDataSourceVersion": "powerBI_V3"

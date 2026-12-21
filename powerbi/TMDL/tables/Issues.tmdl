@@ -24,8 +24,18 @@ table Issues
 	measure Breaches = SUM(Issues[breach])
 		formatString: #,0
 
-	measure 'Pareto share' = VAR CurrentValue = [Exposure INR] RETURN DIVIDE(SUMX(FILTER(ALLSELECTED(Issues[category]),[Exposure INR]>=CurrentValue),[Exposure INR]),CALCULATE([Exposure INR],ALLSELECTED(Issues[category])))
+	measure 'Pareto share' = VAR CurrentValue = [Exposure INR] RETURN DIVIDE(SUMX(FILTER(ALLSELECTED(Issues[reason_group]),[Exposure INR]>=CurrentValue),[Exposure INR]),CALCULATE([Exposure INR],ALLSELECTED(Issues[reason_group])))
 		formatString: 0.00%
+
+	measure 'Recovery rate' = DIVIDE([Recovered INR],[Loss INR])
+		formatString: 0.00%
+
+	measure 'SLA met' = DIVIDE([Issue count]-[Breaches],[Issue count])
+		formatString: 0.00%
+
+	measure 'Severity color' = SWITCH(SELECTEDVALUE(Issues[severity]),"Critical","#B91C1C","High","#92400E","Review","#1D4ED8","#334155")
+
+	measure 'SLA color' = IF([Breaches]>0,"#B91C1C","#166534")
 
 	measure 'Resolution count' = CALCULATE([Issue count],NOT ISBLANK(Issues[resolved]))
 		formatString: #,0
@@ -42,6 +52,11 @@ table Issues
 		dataType: string
 		summarizeBy: none
 		sourceColumn: id
+
+	column source_key
+		dataType: string
+		summarizeBy: none
+		sourceColumn: source_key
 
 	column category
 		dataType: string
@@ -118,6 +133,30 @@ table Issues
 		summarizeBy: none
 		sourceColumn: resolved
 
+	column owner
+		dataType: string
+		summarizeBy: none
+		sourceColumn: owner
+
+	column action
+		dataType: string
+		summarizeBy: none
+		sourceColumn: action
+
+	column reason_group
+		dataType: string
+		summarizeBy: none
+		sourceColumn: reason_group
+
 	partition Issues = m
 		mode: import
-		source = Sql.Database("(localdb)\Reconcile360","Reconcile360DW",[Query="SELECT [batch],[id],[category],[severity],[department],[merchant],[exposure],[unallocated],[state],[created],[deadline],[loss],[recovered],[age_hours],[breach],[cause],LEFT([resolved],7) AS [resolved] FROM analytics.Operations"])
+		source =
+				let
+				    Database = Sql.Database("(localdb)\Reconcile360", "Reconcile360DW"),
+				    Source = Database{[Schema="analytics", Item="Operations"]}[Data],
+				    Projected = Table.SelectColumns(Source, {"batch", "id", "source_key", "category", "severity", "department", "merchant", "exposure", "unallocated", "state", "created", "deadline", "loss", "recovered", "age_hours", "breach", "cause", "resolved", "owner", "action"}),
+				    Monthly = Table.TransformColumns(Projected, {{"resolved", each Text.Start(_, 7), type nullable text}}),
+				    Grouped = Table.AddColumn(Monthly, "reason_group", each if [cause] = null or [cause] = "" then [category] else [cause], type text),
+				    Typed = Table.TransformColumnTypes(Grouped, {{"batch", type text}, {"id", type text}, {"source_key", type text}, {"category", type text}, {"severity", type text}, {"department", type text}, {"merchant", type text}, {"exposure", Int64.Type}, {"unallocated", Int64.Type}, {"state", type text}, {"created", type text}, {"deadline", type text}, {"loss", Int64.Type}, {"recovered", Int64.Type}, {"age_hours", Int64.Type}, {"breach", Int64.Type}, {"cause", type text}, {"resolved", type text}, {"owner", type text}, {"action", type text}, {"reason_group", type text}}, "en-US")
+				in
+				    Typed

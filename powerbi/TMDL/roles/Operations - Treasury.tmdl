@@ -1,0 +1,16 @@
+role 'Operations - Treasury'
+	modelPermission: read
+
+	tablePermission Payments = FALSE()
+
+	tablePermission Cases = FALSE()
+
+	tablePermission Issues = Issues[department] = "Treasury"
+
+	tablePermission BankControl = FALSE()
+
+	tablePermission Refunds = FALSE()
+
+	tablePermission Quality = FALSE()
+
+	tablePermission Failures = FALSE()

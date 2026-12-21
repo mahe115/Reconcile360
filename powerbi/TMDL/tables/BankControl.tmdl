@@ -35,4 +35,11 @@ table BankControl
 
 	partition BankControl = m
 		mode: import
-		source = Sql.Database("(localdb)\Reconcile360","Reconcile360DW",[Query="SELECT [batch],[id],[settled],[net],[delta],[credits] FROM analytics.SettlementControl"])
+		source =
+				let
+				    Database = Sql.Database("(localdb)\Reconcile360", "Reconcile360DW"),
+				    Source = Database{[Schema="analytics", Item="SettlementControl"]}[Data],
+				    Projected = Table.SelectColumns(Source, {"batch", "id", "settled", "net", "delta", "credits"}),
+				    Typed = Table.TransformColumnTypes(Projected, {{"batch", type text}, {"id", type text}, {"settled", type text}, {"net", Int64.Type}, {"delta", Int64.Type}, {"credits", Int64.Type}}, "en-US")
+				in
+				    Typed

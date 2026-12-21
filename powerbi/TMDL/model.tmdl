@@ -10,3 +10,10 @@ ref table BankControl
 ref table Refunds
 ref table Quality
 ref table Failures
+
+ref role 'Operations - Billing'
+ref role 'Operations - Collections'
+ref role 'Operations - Finance'
+ref role 'Operations - Fulfilment'
+ref role 'Operations - Payments'
+ref role 'Operations - Treasury'

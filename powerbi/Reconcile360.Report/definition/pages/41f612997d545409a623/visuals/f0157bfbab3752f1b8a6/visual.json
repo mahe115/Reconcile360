@@ -23,10 +23,10 @@
                       "Entity": "Issues"
                     }
                   },
-                  "Property": "category"
+                  "Property": "reason_group"
                 }
               },
-              "queryRef": "Issues.category"
+              "queryRef": "Issues.reason_group"
             }
           ]
         },
@@ -54,16 +54,33 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Batches"
+                      "Entity": "Issues"
                     }
                   },
-                  "Property": "Period label"
+                  "Property": "Exposure INR"
                 }
               },
-              "queryRef": "Batches.Period label"
+              "queryRef": "Issues.Exposure INR"
             }
           ]
         }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "Issues"
+                  }
+                },
+                "Property": "Exposure INR"
+              }
+            },
+            "direction": "Descending"
+          }
+        ]
       }
     },
     "visualContainerObjects": {
@@ -87,7 +104,18 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "12D"
+                  "Value": "11D"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#142B49'"
+                    }
+                  }
                 }
               }
             },
@@ -95,6 +123,37 @@
               "expr": {
                 "Literal": {
                   "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "background": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#FFFFFF'"
+                    }
+                  }
+                }
+              }
+            },
+            "transparency": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
                 }
               }
             }

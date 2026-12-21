@@ -33,4 +33,11 @@ table Cases
 
 	partition Cases = m
 		mode: import
-		source = Sql.Database("(localdb)\Reconcile360","Reconcile360DW",[Query="SELECT [batch],[id],[outcome],[category],[amount] FROM gold.FactReconciliation"])
+		source =
+				let
+				    Database = Sql.Database("(localdb)\Reconcile360", "Reconcile360DW"),
+				    Source = Database{[Schema="gold", Item="FactReconciliation"]}[Data],
+				    Projected = Table.SelectColumns(Source, {"batch", "id", "outcome", "category", "amount"}),
+				    Typed = Table.TransformColumnTypes(Projected, {{"batch", type text}, {"id", type text}, {"outcome", type text}, {"category", type text}, {"amount", Int64.Type}}, "en-US")
+				in
+				    Typed

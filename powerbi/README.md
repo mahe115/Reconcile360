@@ -1,13 +1,36 @@
-﻿# Power BI handoff
+# Power BI Desktop
 
-Open Reconcile360.pbip in Power BI Desktop on the LocalDB owner account. Use a build supporting Power BI projects and enhanced report definitions. If required, enable the projects and PBIR options under File → Options and settings → Options → Preview features, then restart. The report links by relative path to Reconcile360.SemanticModel. The active model is model.bim with definition.pbism version 1.0. TMDL/ is a separately round-tripped reference. Do not put both definitions in the active model folder.
+Open [Reconcile360.pbip](Reconcile360.pbip) on the Windows account that owns the synthetic warehouse. The report links to Reconcile360.SemanticModel by relative path. The active definition is model.bim. The TMDL folder is an independent reference. Keep the two model formats separate. A Desktop save can offer a format upgrade. Preserve a copy before choosing any conversion.
 
-1. Start the dedicated instance with sqllocaldb start Reconcile360. Power Query targets (localdb)\Reconcile360 and Reconcile360DW with Windows authentication. Inspect the eight SELECT statements before approving any native query prompt. Refresh all tables.
-2. Confirm the six many-to-one batch relationships in Model view. Failures is deliberately disconnected so failed-only batches do not violate keys. The failed-load measure filters with TREATAS. With all batches selected check 13,884 attempts, 2,053 / 3,100 reconciled, exposure ₹36,571,995.04 and loss and recovery ₹0 on the supplied snapshot. Compare against current SQL after any new loads.
-3. Review Executive Overview, Transaction Reconciliation, Revenue Assurance, Exception Operations and Data Quality and Pipeline Monitoring. Check the synchronized batch slicer and dynamic label across all pages. Clear its selection to reset the batch. Right-click a transaction, issue or merchant value on a matching table to test the hidden drill-through pages. Inspect chart tooltips and apply descending category ordering to the Pareto visual if needed. Resolution month stays empty until resolution events exist.
-4. Check text fit, contrast, filters and the theme in Desktop before exporting screenshots. Test DAX in Query view using EVALUATE ROW("Exposure", [Exposure INR], "Share", [Reconciled share]). An operational rollout still needs security roles, a tested reset bookmark, conditional formatting and stakeholder sign-off. No published service, PBIX or rendered screenshots are claimed.
+## Refresh and inspect
 
-## Validation
-Run python scripts/schemas.py to cache Microsoft schemas under artifacts, then python scripts/build_bi.py to rebuild. This overwrites generated definitions. Preserve any Desktop edits first. 70 files validated including 56 visuals. SQL integration tests execute the eight underlying SELECTs, check columns and relationship keys. Microsoft.AnalysisServices 19.114.12 loaded the model and round-tripped TMDL via scripts/check_model.ps1. For a fresh check extract the [official NuGet package](https://www.nuget.org/packages/Microsoft.AnalysisServices/19.114.12) under artifacts/tom so lib/net472 is available. This validates metadata. Desktop activation, M refresh, live DAX and rendering remain unverified.
+1. Run `sqllocaldb start Reconcile360`. The eight Power Query imports navigate to tables and views on `(localdb)\Reconcile360` in `Reconcile360DW`. Use current Windows credentials only for this project instance. Refresh all tables. No native SQL text or credentials are embedded.
+2. For the six-batch snapshot, expect 13,884 payment attempts, 2,053 of 3,100 reconciled decisions, ?36,571,995.04 gross exposure and zero recorded loss or recovery. Compare against current SQL after any additional loads or case edits.
+3. Choose dev_42_500 on Executive Overview. Transaction Reconciliation should show 415 attempts and 347 linked. In Desktop edit mode, Ctrl-click **Reset batch**. Each visible page has one synchronized batch dropdown. The button clears the page's slicers. The header should return to **All batches**.
+4. Right-click a merchant in Executive Overview, an ID in Transaction Reconciliation or an issue ID in Exception Operations. Select **Drill through** and inspect the corresponding record. Ctrl-click **Back** to return. Check chart tooltips and the severity and breach colors. Resolution month remains empty until a resolution has been recorded.
+5. Use **View as** with one operations role at a time. The six read roles cover the departments in config/rules.csv. Each role filters Issues to its department and hides rows in the other six fact tables. Batches is shared, including event counts and load timing. Assigning multiple roles combines their visibility. Viewer assignment and deployment remain outside this local project.
 
-Desktop was reported by the owner but standard executable paths, Appx, file association, process and registered application probes returned no accessible installation. No active Power BI MCP tool or local model session was exposed. The directory offered a browser service integration, which does not establish local Desktop access. Microsoft documents the [project structure](https://learn.microsoft.com/en-us/power-bi/developer/projects/projects-overview), [report metadata](https://learn.microsoft.com/en-us/power-bi/developer/projects/projects-report), [semantic model formats](https://learn.microsoft.com/en-us/power-bi/developer/projects/projects-dataset) and [local authoring MCP server](https://github.com/microsoft/powerbi-modeling-mcp). If Desktop becomes available, use an approved local MCP installation and validate the open model before making edits. No external data upload is required by these files.
+## Repeatable verification
+
+From the repository root with the project environment active, run `python scripts/schemas.py` to cache Microsoft schemas. Run `python scripts/build_bi.py` to rebuild and validate 78 schema-backed files including 64 visuals. Preserve manual edits before rebuilding. Extract [Microsoft.AnalysisServices 19.114.12](https://www.nuget.org/packages/Microsoft.AnalysisServices/19.114.12) under artifacts/tom so lib/net472 is available. Run `.\scripts\check_model.ps1` to regenerate TMDL and compare the role filters after deserialization.
+
+With a single Reconcile360 report open, run `.\scripts\verify_desktop.ps1`. Use `-Port` to specify the local Analysis Services port when several copies are open. The script checks the six active relationships and evaluates all 32 measures. It requires refreshed partitions before comparing 15 results per batch against SQL and checking each role in a separate session. A full pass writes artifacts/desktop-checks.json. Use `-MetadataOnly` to skip the data and role tests. Failures is intentionally disconnected so failed-only batches can be retained. Its measure uses TREATAS when the batch selection is filtered.
+
+For a connector-independent test, run `python -m scripts.desktop_fixture` against the dedicated synthetic warehouse. Open the printed **Reconcile360 Fixture.pbip** and refresh. The temporary project embeds synthetic rows in place of SQL navigation and retains the transformations, measures, roles and report. Keep this copy inside ignored artifacts. It can verify rendering and DAX against SQL even when the Desktop connector has yet to authenticate. Direct SQL refresh must be checked separately using the original project.
+
+See [verification results](../docs/TEST_RESULTS.md) and Microsoft's [report project format](https://learn.microsoft.com/en-us/power-bi/developer/projects/projects-report) and [button action reference](https://github.com/microsoft/skills-for-fabric/blob/main/skills/powerbi-report-cli/references/authoring/button-part-02.md).
+
+## Desktop gallery
+
+These captures show the report canvas in Desktop using the embedded synthetic test copy on 21 December 2026. Totals reflect six batches. The operations page reflects the refresh time. No resolution events were present.
+
+|Page|What to inspect|
+|---|---|
+|[Executive Overview](../docs/screenshots/overview.png)|Payment value, reconciled share, exposure and verified losses|
+|[Transaction Reconciliation](../docs/screenshots/transactions.png)|Channels, payment status and settlement gaps|
+|[Revenue Assurance](../docs/screenshots/revenue.png)|Ranked exposure, review balances and recovery|
+|[Exception Operations](../docs/screenshots/operations.png)|Department queues, severity and breached deadlines|
+|[Data Quality and Pipeline Monitoring](../docs/screenshots/quality.png)|Repeated rows, timing and failed attempts|
+|[Transaction detail](../docs/screenshots/payment.png)|One payment and its order|
+|[Exception detail](../docs/screenshots/exception.png)|Rule, owner, source and next action|
+|[Merchant performance](../docs/screenshots/merchant.png)|Attempts and acceptance for one merchant|

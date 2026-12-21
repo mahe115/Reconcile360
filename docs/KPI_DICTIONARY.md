@@ -18,7 +18,8 @@ All value measures divide integer paise by 100 at the display boundary. For exac
 |Unallocated|SUM(Issues.unallocated) / 100|Uncertain refunds and unlinked credits.|
 |Confirmed loss / recovery|SUM(loss) / 100 and SUM(recovered) / 100|Operator entered. Recovery effectiveness is recovered / loss. Blank at zero denominator.|
 |Age and SLA|Hours between creation and resolution or refresh. A breach is strictly past deadline.|Calendar clock in UTC. An unresolved case within deadline may later breach.|
-|Pareto share|Exposure of categories with at least current category exposure / selected total|Equal values share a cumulative rank. Category is a proxy until causes are recorded.|
+|SLA met|Cases without a breach / all visible cases|Includes unresolved cases still within deadline. Refresh to recalculate age.|
+|Pareto share|Exposure of reason groups with at least the current group exposure / selected total|Equal values share a cumulative rank. Uses recorded cause and falls back to category when blank.|
 |Accepted rate|Accepted / received source rows|Identical duplicate exports contribute to repeats. Distinct from invoice completeness.|
 |Pipeline success|Committed batches / (committed batches + failed attempts)|Unchanged replays excluded. Query timings include local connection and fetch costs.|
 |Throughput|Main gateway event count / measured processing seconds|Distinguish engine-only, generation, warehouse load and total wall time.|

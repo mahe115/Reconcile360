@@ -31,4 +31,4 @@ Retain generator, indexed controller, queue, journal and shared scorer. Fixes re
 
 ## Platform acceptance
 PASS for synthetic source-to-target controls, SQL foreign keys, idempotence, rollback and retry, integer money, valid split and partial credits, excess refund alerts, ambiguous review, workflow guards, API and Excel. Evidence in docs/TEST_RESULTS.md and docs/warehouse_results.json.
-PASS for PBIR schema, SQL projections and model metadata round trip. BLOCKED for live Power BI refresh, DAX, interaction testing and screenshots. No Docker or hosted runner evidence. See TASKS.md.
+PASS for PBIR schema, SQL projections, model round trip, Desktop refresh with embedded synthetic rows, 90 DAX checks, six department roles, filter reset, navigation and eight screenshots. The initial hosted Windows run passed. Direct Desktop SQL authentication and the new Docker and hosted jobs remain open. See docs/TEST_RESULTS.md.

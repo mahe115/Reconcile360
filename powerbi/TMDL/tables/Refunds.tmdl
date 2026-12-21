@@ -25,4 +25,11 @@ table Refunds
 
 	partition Refunds = m
 		mode: import
-		source = Sql.Database("(localdb)\Reconcile360","Reconcile360DW",[Query="SELECT [batch],[id],[amount],[occurred] FROM analytics.Refunds"])
+		source =
+				let
+				    Database = Sql.Database("(localdb)\Reconcile360", "Reconcile360DW"),
+				    Source = Database{[Schema="analytics", Item="Refunds"]}[Data],
+				    Projected = Table.SelectColumns(Source, {"batch", "id", "amount", "occurred"}),
+				    Typed = Table.TransformColumnTypes(Projected, {{"batch", type text}, {"id", type text}, {"amount", Int64.Type}, {"occurred", type text}}, "en-US")
+				in
+				    Typed

@@ -13,8 +13,10 @@
 - [x] Exception API, guarded mutations and isolated recovery tests
 - [x] Desktop Excel recalculation, selector, chart and pivot
 - [x] Power BI file definitions, schema validation, TMDL and SQL checks
-- [ ] Desktop report refresh, DAX execution, drill-through and visual review
-- [ ] Power BI conditional formatting, reset bookmark, role validation and verified screenshots
+- [x] Desktop synthetic copy refresh, DAX totals, three drill-through paths and visual review
+- [x] Power BI conditional formatting, built-in batch reset, role validation and verified screenshots
+- [ ] Direct Desktop SQL connector refresh after Windows authentication
 - [x] Docker and hosted CI definitions, local replay of test commands
-- [ ] Run Docker and hosted CI on available infrastructure
+- [x] Confirm the initial hosted Windows workflow and repeat the local SQLite startup test
+- [ ] Run the new Docker job and updated Windows checks on an authorized runner
 - [x] README, lineage, rules, measurements, runbook and interview guide

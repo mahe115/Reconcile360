@@ -7,10 +7,16 @@ Reconcile360 connects gateway events, settlement details and bank credits with s
 ## Review the project
 
 - [Excel management pack](excel/Reconcile360_MIS.xlsx) includes an interactive department selector and a category pivot. The snapshot contains all six batches.
-- [Power BI project](powerbi/Reconcile360.pbip) has five analytical pages and three drill-through pages. [Validation status and remaining Desktop steps](powerbi/README.md).
+- [Power BI project](powerbi/Reconcile360.pbip) includes five analytical pages, three drill-through pages, synchronized batch filters, reset buttons and six operations roles. [Validation status and remaining Desktop steps](powerbi/README.md).
 - [Executive findings](docs/EXECUTIVE_SUMMARY.md) explain the difference between potential exposure and verified loss.
 - [SQL analyses](database/analysis.sql), [architecture](ARCHITECTURE.md), [KPI definitions](docs/KPI_DICTIONARY.md), [data dictionary](docs/DATA_DICTIONARY.md), [rules](BUSINESS_RULES.md) and [interview guide](docs/INTERVIEW_GUIDE.md).
 - [Baseline acceptance](docs/baseline/BASELINE_ACCEPTANCE_REPORT.md), [platform results](docs/TEST_RESULTS.md) and [scope](PROJECT_SPEC.md).
+
+## Report preview
+
+[![Executive Overview for the six synthetic batches](docs/screenshots/overview.png)](powerbi/README.md)
+
+Power BI Desktop rendered this test copy with embedded synthetic warehouse rows. [View all eight pages](powerbi/README.md#desktop-gallery). Direct refresh through the Desktop SQL connector is awaiting Windows authentication.
 
 ## Get the project
 
@@ -66,7 +72,7 @@ The last two commands use installed Windows Excel. The first command alone produ
     & $python -m pytest tests/test_platform.py -q
     Remove-Item Env:R360_SQLITE
 
-Docker Compose is an optional SQLite API demo after engine restore. The image and hosted CI workflow have not been executed here. See [recovery and troubleshooting](docs/RUNBOOK.md).
+Docker Compose is an optional SQLite API demo after engine restore. The [initial Windows CI run](https://github.com/mahe115/Reconcile360/actions/runs/50504359872) passed. The new Linux container check awaits execution. See [recovery and troubleshooting](docs/RUNBOOK.md).
 
 ## Attribution and project boundary
 

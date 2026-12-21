@@ -3,4 +3,8 @@ Stages 0–8 passed. The original engine remains clean. The corrected checkout i
 
 The local warehouse, six loaded profiles, 100k partition benchmark, controls, cases, API, Excel pack, report definitions and validation documentation are delivered. 904 engine and 10 platform tests passed. No services were published. Start locally via README. The API is not left running.
 
-Outstanding manual verification requires a discoverable Power BI Desktop installation with local model access. See powerbi/README.md for refresh, DAX, interaction, role and screenshot checks. No Docker CLI was detected. Hosted CI was not triggered. Current limitations and evidence are in docs/TEST_RESULTS.md.
+## 21 December 2026
+
+Implemented typed Power Query imports, root cause and SLA measures, conditional formatting, synchronized reset, team roles and drill-through navigation. A disposable Power BI Desktop copy using embedded synthetic rows refreshed successfully. Six relationships, 32 measures, 90 SQL comparisons, six roles and all three drill-through paths were checked. See [screenshots](powerbi/README.md#desktop-gallery) and [test evidence](docs/TEST_RESULTS.md). The corrected engine passed 904 tests and all 13 platform tests passed with LocalDB enabled.
+
+The initial hosted Windows workflow passed. Local demo startup and restart checks passed. The new Docker job needs an available runner. Direct Desktop SQL refresh is still waiting on Windows authentication. No report deployment, GitHub push or system configuration change was made during this stage.

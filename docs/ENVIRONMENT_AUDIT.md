@@ -8,3 +8,7 @@ Validated .venv313 CPython 3.13.11 under project-local .python with uv. See docs
 
 ## Delivery checks
 VS Code user installation 1.151.1. SQL Server LocalDB 15.0.4382.1 dedicated user instance Reconcile360 verified with the legacy named pipe driver. Reconcile360DW exists and six batches are loaded. Power BI Desktop still inaccessible after registered app, process, standard folder and Appx checks. No configured local modeling MCP or direct Desktop connector. Microsoft browser service plugins cannot confirm local report rendering. Microsoft Analysis Services TOM 19.114.12 in artifacts enabled TMSL and TMDL checks. Excel COM produced a verified pivot. CPython 3.13.11 in .venv360 and a clean .venv-ci. See requirements.txt. No system-wide installation.
+
+## 21 December 2026
+
+Power BI Desktop 2.161.851.0 was installed by the owner. PBIP and PBIR opened. The local Analysis Services endpoint accepted TOM and read-only DAX queries including named role sessions. The embedded synthetic test copy refreshed. The Desktop SQL connector prompted for Windows authentication. No local modeling MCP was needed. Docker, WSL and Podman were unavailable.

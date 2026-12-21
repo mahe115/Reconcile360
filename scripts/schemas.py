@@ -31,13 +31,10 @@ def fetch(url):
         raise ValueError(url)
     f = folder / url[len(root) :].removeprefix("item/").replace("/", "_")
     if not f.exists():
-        try:
-            raw = urlopen(url, timeout=20).read()
-            json.loads(raw)
-            f.write_bytes(raw)
-        except Exception as exc:
-            print(url, str(exc))
-            return []
+        with urlopen(url, timeout=30) as response:
+            raw = response.read()
+        json.loads(raw)
+        f.write_bytes(raw)
     import re
 
     return [

@@ -36,23 +36,10 @@
                       "Entity": "Issues"
                     }
                   },
-                  "Property": "category"
+                  "Property": "reason_group"
                 }
               },
-              "queryRef": "Issues.category"
-            },
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Issues"
-                    }
-                  },
-                  "Property": "state"
-                }
-              },
-              "queryRef": "Issues.state"
+              "queryRef": "Issues.reason_group"
             },
             {
               "field": {
@@ -66,19 +53,6 @@
                 }
               },
               "queryRef": "Issues.severity"
-            },
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Issues"
-                    }
-                  },
-                  "Property": "department"
-                }
-              },
-              "queryRef": "Issues.department"
             },
             {
               "field": {
@@ -101,10 +75,36 @@
                       "Entity": "Issues"
                     }
                   },
-                  "Property": "Unallocated INR"
+                  "Property": "Loss INR"
                 }
               },
-              "queryRef": "Issues.Unallocated INR"
+              "queryRef": "Issues.Loss INR"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Issues"
+                    }
+                  },
+                  "Property": "Recovered INR"
+                }
+              },
+              "queryRef": "Issues.Recovered INR"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Issues"
+                    }
+                  },
+                  "Property": "Recovery rate"
+                }
+              },
+              "queryRef": "Issues.Recovery rate"
             }
           ]
         }
@@ -131,7 +131,18 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "12D"
+                  "Value": "11D"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#142B49'"
+                    }
+                  }
                 }
               }
             },
@@ -142,6 +153,71 @@
                 }
               }
             }
+          }
+        }
+      ],
+      "background": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#FFFFFF'"
+                    }
+                  }
+                }
+              }
+            },
+            "transparency": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "objects": {
+      "values": [
+        {
+          "properties": {
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "Issues"
+                        }
+                      },
+                      "Property": "Severity color"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "Issues.severity",
+            "data": [
+              {
+                "dataViewWildcard": {
+                  "matchingOption": 1
+                }
+              }
+            ]
           }
         }
       ]

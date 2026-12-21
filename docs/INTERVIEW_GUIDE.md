@@ -2,7 +2,7 @@
 
 ## A 60-second walkthrough
 
-I built a synthetic revenue assurance workflow to connect SQL, reconciliation and BI. A payment confirmation alone does not show that settlement reached the bank. I first reproduced an MIT-licensed Python engine, then found cases where malformed exports could be trusted and added validation and regression tests. My extension stores batch evidence in SQL Server, adds commercial checks and supports investigation through a local API. The Excel summary reconciles to SQL. I validated the Power BI definitions and source queries, with live Desktop validation pending.
+I built a synthetic revenue assurance workflow to connect SQL, reconciliation and BI. A payment confirmation alone does not show that settlement reached the bank. I first reproduced an MIT-licensed Python engine, then found cases where malformed exports could be trusted and added validation and regression tests. My extension stores batch evidence in SQL Server, adds commercial checks and supports investigation through a local API. The Excel summary reconciles to SQL. I tested a Power BI Desktop copy with synthetic rows from the warehouse. All 90 batch checks matched SQL, and six roles restricted access to their department. Direct SQL refresh in Desktop still needs authentication.
 
 ## Demonstration sequence
 
@@ -25,7 +25,7 @@ I built a synthetic revenue assurance workflow to connect SQL, reconciliation an
 
 **How do you recover from a crash?** A batch digest and unique batch key protect replays. The transaction commits only after validation. A failed load rolls back its facts, writes rejection evidence separately and can be retried. Journal files outside SQL are trusted only if their head matches the stored one. The queue exporter closes a temporary sibling before replacing the prior file.
 
-**How does Power BI filter the facts?** Batches is the one side of six relationships. Measures calculate in batch filter context. DIVIDE avoids a bogus rate on empty data. Failures uses TREATAS because a failed-only batch need not exist in the successful dimension. SQL source keys were checked, while the DAX engine still needs a Desktop session.
+**How does Power BI filter the facts?** Batches is the one side of six relationships. Measures calculate in batch filter context. DIVIDE avoids a bogus rate on empty data. Failures uses TREATAS because a failed-only batch need not exist in the successful dimension. SQL source keys were checked, and the open model was checked for active relationships in Desktop.
 
 **Which optimization did you measure?** I compared LEFT on an ISO deadline with a half-open range using identical state and department predicates and a composite index. Both plans used seeks. The timing difference on this small dataset is not a production forecast.
 

@@ -1,5 +1,6 @@
 """Generate PBIP/TMSL/PBIR and validate every report file against Microsoft schemas."""
 
+import csv
 import json
 from pathlib import Path
 from uuid import NAMESPACE_URL, uuid5
@@ -96,7 +97,7 @@ sources = {
     "Cases": ("gold.FactReconciliation", "batch id outcome category amount*"),
     "Issues": (
         "analytics.Operations",
-        "batch id category severity department merchant exposure* unallocated* state created deadline loss* recovered* age_hours* breach* cause resolved",
+        "batch id source_key category severity department merchant exposure* unallocated* state created deadline loss* recovered* age_hours* breach* cause resolved owner action reason_group",
     ),
     "BankControl": ("analytics.SettlementControl", "batch id settled net* delta* credits*"),
     "Refunds": ("analytics.Refunds", "batch id amount* occurred"),
@@ -139,11 +140,21 @@ measures = {
     "Pipeline success": ("Batches", "DIVIDE([Successful loads],[Successful loads]+[Failed loads])"),
     "Pareto share": (
         "Issues",
-        "VAR CurrentValue = [Exposure INR] RETURN DIVIDE(SUMX(FILTER(ALLSELECTED(Issues[category]),[Exposure INR]>=CurrentValue),[Exposure INR]),CALCULATE([Exposure INR],ALLSELECTED(Issues[category])))",
+        "VAR CurrentValue = [Exposure INR] RETURN DIVIDE(SUMX(FILTER(ALLSELECTED(Issues[reason_group]),[Exposure INR]>=CurrentValue),[Exposure INR]),CALCULATE([Exposure INR],ALLSELECTED(Issues[reason_group])))",
     ),
+    "Recovery rate": ("Issues", "DIVIDE([Recovered INR],[Loss INR])"),
+    "SLA met": ("Issues", "DIVIDE([Issue count]-[Breaches],[Issue count])"),
+    "Severity color": (
+        "Issues",
+        """SWITCH(SELECTEDVALUE(Issues[severity]),"Critical","#B91C1C","High","#92400E","Review","#1D4ED8","#334155")""",
+    ),
+    "SLA color": ("Issues", """IF([Breaches]>0,"#B91C1C","#166534")"""),
     "Resolution count": ("Issues", "CALCULATE([Issue count],NOT ISBLANK(Issues[resolved]))"),
     "Refund flags": ("Issues", 'CALCULATE([Issue count],Issues[category]="EXCESS_REFUND")'),
-    "Period label": ("Batches", '"Reconcile360 | " & SELECTEDVALUE(Batches[batch],"All batches")'),
+    "Period label": (
+        "Batches",
+        'SWITCH(TRUE(),NOT ISFILTERED(Batches[batch]),"All batches",HASONEVALUE(Batches[batch]),SELECTEDVALUE(Batches[batch]),FORMAT(COUNTROWS(VALUES(Batches[batch])),"0") & " batches")',
+    ),
 }
 tables = []
 rels = []
@@ -158,18 +169,37 @@ for name, (source, fields) in sources.items():
         for k in fields.split()
     ]
     names = [c["name"] for c in columns]
-    sql = "SELECT " + ",".join("[" + col + "]" for col in names) + " FROM " + source
-    if name == "Payments":
-        sql = sql.replace("[occurred]", "LEFT([occurred],7) AS [occurred]")
+    schema, item = source.split(".")
+    selected = ", ".join(json.dumps(col) for col in names if col != "reason_group")
+    steps = [
+        r'Database = Sql.Database("(localdb)\Reconcile360", "Reconcile360DW")',
+        f'Source = Database{{[Schema="{schema}", Item="{item}"]}}[Data]',
+        f"Projected = Table.SelectColumns(Source, {{{selected}}})",
+    ]
+    if name in ("Payments", "Issues"):
+        date = "occurred" if name == "Payments" else "resolved"
+        steps.append(
+            'Monthly = Table.TransformColumns(Projected, {{"'
+            + date
+            + '", each Text.Start(_, 7), type nullable text}})'
+        )
     if name == "Issues":
-        sql = sql.replace("[resolved]", "LEFT([resolved],7) AS [resolved]")
-    m = 'Sql.Database("(localdb)\\Reconcile360","Reconcile360DW",[Query="' + sql + '"])'
+        steps.append(
+            'Grouped = Table.AddColumn(Monthly, "reason_group", each if [cause] = null or [cause] = "" then [category] else [cause], type text)'
+        )
+    previous = steps[-1].split(" = ")[0]
+    types = ", ".join(
+        '{"' + col["name"] + '", ' + ("Int64.Type" if col["dataType"] == "int64" else "type text") + "}"
+        for col in columns
+    )
+    steps.append(f'Typed = Table.TransformColumnTypes({previous}, {{{types}}}, "en-US")')
+    m = "let\n    " + ",\n    ".join(steps) + "\nin\n    Typed"
     items = []
     for title, (entity, expr) in measures.items():
         if entity == name:
             fmt = (
                 "0.00%"
-                if title.endswith(("share", "rate", "success"))
+                if title.endswith(("share", "rate", "success", "met"))
                 else "#,0.00"
                 if title.endswith(("INR", "hours"))
                 else "#,0"
@@ -178,7 +208,11 @@ for name, (source, fields) in sources.items():
                 dict(
                     name=title,
                     expression=expr,
-                    **({} if title == "Period label" else dict(formatString=fmt)),
+                    **(
+                        {}
+                        if title == "Period label" or title.endswith(" color")
+                        else dict(formatString=fmt)
+                    ),
                 )
             )
     tables.append(
@@ -199,6 +233,29 @@ for name, (source, fields) in sources.items():
                 toColumn="batch",
             )
         )
+# Departments see their own queue and shared batch metadata. Unrelated fact tables
+# have no department key, so explicitly deny rows instead of leaking totals.
+with Path("config/rules.csv").open(encoding="utf-8-sig", newline="") as source:
+    departments = sorted({r["department"] for r in csv.DictReader(source)})
+roles = [
+    dict(
+        name="Operations - " + dept,
+        modelPermission="read",
+        tablePermissions=[
+            dict(
+                name=name,
+                filterExpression=(
+                    'Issues[department] = "' + dept.replace('"', '""') + '"'
+                    if name == "Issues"
+                    else "FALSE()"
+                ),
+            )
+            for name in sources
+            if name != "Batches"
+        ],
+    )
+    for dept in departments
+]
 write(
     model / "model.bim",
     dict(
@@ -208,6 +265,7 @@ write(
             culture="en-US",
             tables=tables,
             relationships=rels,
+            roles=roles,
             defaultPowerBIDataSourceVersion="powerBI_V3",
         ),
     ),
@@ -236,7 +294,7 @@ pages = [
         ["Exposure INR", "Loss INR", "Recovered INR", "Refund INR", "Refund flags"],
         [
             ("Suspected exposure by category", "Issues.category", "Exposure INR"),
-            ("Cumulative share by exposure rank", "Issues.category", "Pareto share"),
+            ("Cumulative share by exposure rank", "Issues.reason_group", "Pareto share"),
             ("Review value by category", "Issues.category", "Unallocated INR"),
         ],
     ),
@@ -272,6 +330,9 @@ details = [
             "Issues.state",
             "Issues.severity",
             "Issues.department",
+            "Issues.owner",
+            "Issues.source_key",
+            "Issues.action",
             "Exposure INR",
             "Unallocated INR",
         ],
@@ -304,6 +365,43 @@ def literal(v):
     return dict(expr=dict(Literal=dict(Value=v)))
 
 
+def color(hex_code):
+    return {"solid": {"color": literal(f"'{hex_code}'")}}
+
+
+def button(page_id, text, target, order):
+    name = uuid5(NAMESPACE_URL, page_id + text).hex[:20]
+    link = dict(show=literal("true"), type=literal(f"'{target}'"))
+
+    def styled(**props):
+        return [
+            dict(properties=dict(show=literal("true"))),
+            dict(properties=props, selector=dict(id="default")),
+        ]
+
+    vis = dict(
+        visualType="actionButton",
+        objects=dict(
+            text=styled(
+                text=literal(f"'{text}'"),
+                fontSize=literal("11D"),
+                fontColor=color("#FFFFFF"),
+                horizontalAlignment=literal("'center'"),
+            ),
+            fill=styled(fillColor=color("#1D4ED8")),
+            icon=[dict(properties=dict(show=literal("false")))],
+            outline=[dict(properties=dict(show=literal("false")))],
+        ),
+        visualContainerObjects=dict(visualLink=[dict(properties=link)]),
+    )
+    pos = dict(x=1110, y=26, width=150, height=48, z=order, tabOrder=order)
+    write(
+        definition / "pages" / page_id / "visuals" / name / "visual.json",
+        dict(name=name, position=pos, visual=vis),
+        prefix + "visualContainer/2.1.0",
+    )
+
+
 def visual(kind, title, roles, x, y, w, h):
     global serial
     serial += 1
@@ -317,15 +415,29 @@ def visual(kind, title, roles, x, y, w, h):
         )
         for role, refs in roles.items()
     }
+    header = roles.get("Values") == ["Period label"]
     props = dict(
         show=literal("true"),
         text=literal("'" + title + "'"),
-        fontSize=literal("12D"),
+        fontSize=literal("16D" if header else "11D"),
+        fontColor=color("#FFFFFF" if header else "#142B49"),
         bold=literal("true"),
     )
     if "Y" in roles:
+        metric = roles["Y"][0]
+        extra = {
+            "Pareto share": "Exposure INR",
+            "Open issues": "SLA met",
+            "Linked": "Unlinked",
+            "Exposure INR": "Issue count",
+            "Attempted INR": "Success rate",
+            "Average hours": "Breaches",
+        }
         state["Tooltips"] = dict(
-            projections=[dict(field=field("Period label"), queryRef="Batches.Period label")]
+            projections=[
+                dict(field=field(k), queryRef=measures[k][0] + "." + k)
+                for k in [extra.get(metric, "Period label")]
+            ]
         )
     vis = dict(
         visualType=kind,
@@ -334,20 +446,73 @@ def visual(kind, title, roles, x, y, w, h):
     )
     if kind == "slicer":
         vis["syncGroup"] = dict(groupName="Batch", fieldChanges=True, filterChanges=True)
+        vis["objects"] = dict(data=[dict(properties=dict(mode=literal("'Dropdown'")))])
+    if kind == "card":
+        label_color = color("#DBEAFE" if header else "#142B49")
+        if title == "Breaches":
+            label_color = {"solid": {"color": {"expr": field("SLA color")}}}
+        vis["objects"] = dict(
+            categoryLabels=[dict(properties=dict(show=literal("false")))],
+            labels=[
+                dict(properties=dict(fontSize=literal("15D" if header else "21D"), color=label_color))
+            ],
+        )
+    if kind == "tableEx" and "Issues.severity" in roles["Values"]:
+        vis["objects"] = dict(
+            values=[
+                dict(
+                    properties=dict(fontColor={"solid": {"color": {"expr": field("Severity color")}}}),
+                    selector=dict(
+                        metadata="Issues.severity", data=[dict(dataViewWildcard=dict(matchingOption=1))]
+                    ),
+                )
+            ]
+        )
+    if kind in ("lineChart", "clusteredBarChart"):
+        order_by = roles["Category"][0] if kind == "lineChart" else metric
+        if metric == "Pareto share":
+            order_by = "Exposure INR"
+        vis["query"]["sortDefinition"] = dict(
+            sort=[
+                dict(
+                    field=field(order_by), direction="Ascending" if kind == "lineChart" else "Descending"
+                )
+            ]
+        )
+    vis["visualContainerObjects"]["background"] = [
+        dict(
+            properties=dict(
+                show=literal("true"),
+                color=color("#142B49" if header else "#FFFFFF"),
+                transparency=literal("0D"),
+            )
+        )
+    ]
     obj = dict(
         name=name, position=dict(x=x, y=y, z=serial, width=w, height=h, tabOrder=serial), visual=vis
     )
     write(folder / "visuals" / name / "visual.json", obj, prefix + "visualContainer/2.1.0")
+    return name
 
 
 serial = 0
 for i, (name, *rest) in enumerate(pages + details):
     folder = definition / "pages" / ids[i]
-    page = dict(name=ids[i], displayName=name, displayOption="FitToPage", width=1280, height=720)
+    page = dict(
+        name=ids[i],
+        displayName=name,
+        displayOption="FitToPage",
+        width=1280,
+        height=720,
+        objects=dict(
+            background=[dict(properties=dict(color=color("#F4F6F9"), transparency=literal("0D")))]
+        ),
+    )
     if i < len(pages):
         cards, plots = rest
-        visual("card", name, {"Values": ["Period label"]}, 20, 12, 815, 93)
-        visual("slicer", "Batch", {"Values": ["Batches.batch"]}, 850, 12, 410, 93)
+        visual("card", name, {"Values": ["Period label"]}, 20, 12, 704, 93)
+        visual("slicer", "Batch", {"Values": ["Batches.batch"]}, 740, 12, 350, 93)
+        button(ids[i], "Reset batch", "ClearAllSlicers", 90 + i)
         width = 1240 // len(cards)
         for j, metric in enumerate(cards):
             visual("card", metric, {"Values": [metric]}, 20 + j * width, 116, width - 8, 108)
@@ -358,11 +523,29 @@ for i, (name, *rest) in enumerate(pages + details):
                 else "clusteredBarChart"
             )
             visual(kind, title, {"Category": [axis], "Y": [metric]}, 20 + j * 416, 240, 405, 300)
-        dims = (
-            details[{0: 2, 1: 0, 2: 1, 3: 1}[i]][1]
-            if i != 4
-            else ["Batches.batch", "Successful loads", "Load ms"]
-        )
+        dims = [
+            details[2][1],
+            details[0][1],
+            [
+                "Issues.id",
+                "Issues.reason_group",
+                "Issues.severity",
+                "Exposure INR",
+                "Loss INR",
+                "Recovered INR",
+                "Recovery rate",
+            ],
+            [
+                "Issues.id",
+                "Issues.department",
+                "Issues.severity",
+                "Issues.state",
+                "Average hours",
+                "Breaches",
+                "SLA met",
+            ],
+            ["Batches.batch", "Successful loads", "Failed loads", "Load ms", "Accepted rate"],
+        ][i]
         visual("tableEx", "Detail   /   select a row to inspect", {"Values": dims}, 20, 555, 1240, 150)
     else:
         dims = rest[0]
@@ -381,8 +564,10 @@ for i, (name, *rest) in enumerate(pages + details):
                 ]
             ),
         )
-        visual("tableEx", name, {"Values": dims}, 20, 20, 1240, 680)
+        button(ids[i], "Back", "Back", 90 + i)
+        visual("tableEx", name, {"Values": dims}, 20, 90, 1240, 610)
     write(folder / "page.json", page, prefix + "page/2.0.0")
+serial += len(ids)
 print(count, "validated project files,", serial, "visuals")
 files = list((definition / "pages").glob("*/visuals/*/visual.json"))
 assert len(files) == serial, (

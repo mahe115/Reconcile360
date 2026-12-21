@@ -1,0 +1,16 @@
+role 'Operations - Collections'
+	modelPermission: read
+
+	tablePermission Payments = FALSE()
+
+	tablePermission Cases = FALSE()
+
+	tablePermission Issues = Issues[department] = "Collections"
+
+	tablePermission BankControl = FALSE()
+
+	tablePermission Refunds = FALSE()
+
+	tablePermission Quality = FALSE()
+
+	tablePermission Failures = FALSE()

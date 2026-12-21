@@ -8,3 +8,10 @@ Use batch-scoped keys and exact integer paise. Preserve raw records separately f
 - Retain the working model as TMSL and provide an independently round-tripped TMDL reference. No fictitious PBIX or unsupported rendering claims.
 - Drive Excel directly from SQL. Cache formula values for non-calculating readers and independently check totals through desktop automation.
 - Keep the commercial rules deterministic. No paid readers, external publishing or hosted services.
+
+## Desktop and demo verification
+
+- Use SQL navigation and explicit types in Power Query. Test the downstream transformations and report with a disposable embedded copy when Desktop connector access is unavailable. Keep that data out of Git. Include only reviewed report screenshots in the gallery.
+- Use the built-in ClearAllSlicers action because the prototype bookmark did not clear the synchronized batch selection in Desktop. Each visible page has only the batch slicer.
+- Limit operations roles to their own issue rows and shared batch metadata. Block the remaining facts because they lack a department key. Test each named role against the warehouse.
+- Keep the SQLite demo unprivileged and isolated on loopback. Check both initial startup and reuse of its named volume in CI.
