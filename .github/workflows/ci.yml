@@ -16,3 +16,17 @@ jobs:
         working-directory: upstream/working
       - run: python -m pytest tests -q
       - run: ruff check src tests
+  docker-fixture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/restore.py
+      - run: docker compose up --build --wait --wait-timeout 90
+      - run: python3 scripts/check_fixture.py
+      - run: docker compose up --force-recreate --wait --wait-timeout 90
+      - run: python3 scripts/check_fixture.py
+      - if: failure()
+        run: docker compose logs fixture
+      - if: always()
+        run: docker compose down
