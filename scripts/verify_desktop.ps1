@@ -42,6 +42,31 @@ function Read-ReportSql([string]$query) {
     try { $table.Load($reader) } finally { $reader.Close(); $cmd.Dispose() }
     $table.Rows
 }
+function Assert-ReportValues($rows, $reference, $key, $metrics, $ratios) {
+    if ($rows.Count -ne $reference.Count) {throw "Row count mismatch for $key"}
+    $seen=@{}
+    foreach ($row in $rows) {
+        if ($null -eq $row.$key -or $seen.ContainsKey($row.$key)) {throw "Missing or duplicate $key"}
+        $seen[$row.$key]=$true
+        $matchesByKey=@($reference | Where-Object {$_[$key] -eq $row.$key})
+        if ($matchesByKey.Count -ne 1) {throw "Unknown $key $($row.$key)"}
+        $expected=$matchesByKey[0]
+        foreach ($metric in $metrics) {
+            if (!$row.psobject.Properties[$metric]) {throw "Missing measure $metric"}
+            $value=$row.$metric
+            $target=$expected[$metric]
+            $message="Mismatch for $($row.$key) $metric (Desktop $value, SQL $target)"
+            if ($target -is [DBNull]) {
+                if ($null -ne $value) {throw $message}
+                continue
+            }
+            if ($null -eq $value) {throw $message}
+            if ($metric -in $ratios) {
+                if ([Math]::Abs([double]$value - [double]$target) -gt 1e-10) {throw $message}
+            } elseif ([decimal]$value -ne [decimal]$target) {throw $message}
+        }
+    }
+}
 $server=New-Object Microsoft.AnalysisServices.Tabular.Server
 $sql=New-Object System.Data.SqlClient.SqlConnection 'Server=(localdb)\Reconcile360;Database=Reconcile360DW;Integrated Security=True;Connect Timeout=15'
 $connection="Data Source=localhost:$Port"
@@ -83,41 +108,98 @@ try {
         if ($t.Partitions[0].State -ne 'Ready') { throw "Refresh required for $($t.Name)" }
     }
     $sql.Open()
-    $reference=Read-ReportSql @'
-SELECT r.batch,
- (SELECT COUNT(*) FROM analytics.Payments p WHERE p.batch=r.batch) attempts,
- (SELECT SUM(amount) FROM analytics.Payments p WHERE p.batch=r.batch) attempted,
- (SELECT SUM(matched) FROM analytics.Payments p WHERE p.batch=r.batch) linked,
- (SELECT COUNT(*) FROM gold.FactReconciliation d WHERE d.batch=r.batch) cases,
- (SELECT COUNT(*) FROM gold.FactReconciliation d WHERE d.batch=r.batch AND outcome='RECONCILED') reconciled,
- (SELECT SUM(ABS(delta)) FROM analytics.SettlementControl b WHERE b.batch=r.batch) bankdelta,
- (SELECT SUM(amount) FROM analytics.Refunds f WHERE f.batch=r.batch) refunds,
- (SELECT SUM(repeats) FROM audit.DataQualityResults q WHERE q.batch=r.batch) duplicates,
- (SELECT SUM(rejected) FROM audit.DataQualityResults q WHERE q.batch=r.batch) rejected,
- COUNT(*) issues, SUM(c.exposure) exposure,SUM(c.unallocated) unallocated,
- SUM(c.loss) loss,SUM(c.recovered) recovered,COUNT(*)-COUNT(c.resolved) unresolved
- FROM audit.PipelineRuns r JOIN gold.ExceptionCases c ON c.batch=r.batch GROUP BY r.batch ORDER BY r.batch
+    # Aggregate each source at batch grain before joining. Keep successful loads with no issues.
+    $reference=@(Read-ReportSql @'
+WITH payments AS (
+ SELECT batch, COUNT(*) AttemptCount, SUM(amount) AttemptPaise, SUM(matched) LinkedCount,
+        SUM(1-matched) UnlinkedCount,
+        AVG(CASE WHEN status IN ('CAPTURED','PROCESSED') THEN 1e0 ELSE 0e0 END) SuccessRate
+ FROM analytics.Payments GROUP BY batch
+), decisions AS (
+ SELECT batch, COUNT(*) CaseCount,
+        AVG(CASE WHEN outcome='RECONCILED' THEN 1e0 ELSE 0e0 END) ReconciledShare
+ FROM gold.FactReconciliation GROUP BY batch
+), issues AS (
+ SELECT batch, COUNT(*) IssueCount, SUM(exposure) ExposurePaise, SUM(unallocated) UnallocatedPaise,
+        SUM(loss) LossPaise, SUM(recovered) RecoveryPaise, COUNT(*)-COUNT(resolved) OpenCount,
+        COUNT(resolved) ResolvedCount, SUM(CASE WHEN category='EXCESS_REFUND' THEN 1 ELSE 0 END) RefundFlags,
+        CAST(SUM(recovered) AS float)/NULLIF(SUM(loss),0) RecoveryRate
+ FROM analytics.Operations GROUP BY batch
+), quality AS (
+ SELECT batch, SUM(repeats) DuplicateCount, SUM(rejected) RejectedCount,
+        CAST(SUM(accepted) AS float)/NULLIF(SUM(received),0) AcceptedRate
+ FROM audit.DataQualityResults GROUP BY batch
+), failures AS (
+ SELECT batch, COUNT(*) FailedLoads FROM audit.FailedLoads GROUP BY batch
+)
+SELECT r.batch, p.AttemptCount,p.AttemptPaise,p.LinkedCount,p.UnlinkedCount,p.SuccessRate,
+ d.CaseCount,d.ReconciledShare,b.DeltaPaise,f.RefundPaise,q.DuplicateCount,q.RejectedCount,q.AcceptedRate,
+ COALESCE(i.IssueCount,0) IssueCount, i.ExposurePaise,i.UnallocatedPaise,i.LossPaise,i.RecoveryPaise,
+ COALESCE(i.OpenCount,0) OpenCount,COALESCE(i.ResolvedCount,0) ResolvedCount,
+ COALESCE(i.RefundFlags,0) RefundFlags,i.RecoveryRate,r.elapsed_ms LoadMs,
+ COALESCE(a.FailedLoads,0) FailedLoads,1e0/(1+COALESCE(a.FailedLoads,0)) PipelineSuccess
+FROM audit.PipelineRuns r
+LEFT JOIN payments p ON p.batch=r.batch
+LEFT JOIN decisions d ON d.batch=r.batch
+LEFT JOIN issues i ON i.batch=r.batch
+LEFT JOIN quality q ON q.batch=r.batch
+LEFT JOIN failures a ON a.batch=r.batch
+LEFT JOIN (SELECT batch,SUM(ABS(delta)) DeltaPaise FROM analytics.SettlementControl GROUP BY batch) b ON b.batch=r.batch
+LEFT JOIN (SELECT batch,SUM(amount) RefundPaise FROM analytics.Refunds GROUP BY batch) f ON f.batch=r.batch
+ORDER BY r.batch
 '@
+    )
     $actual=@(Read-ReportDax $server @'
 EVALUATE SUMMARIZECOLUMNS(Batches[batch],
  "AttemptCount",[Attempts],"AttemptPaise",ROUND([Attempted INR]*100,0),"LinkedCount",[Linked],
- "CaseCount",[Case count],"ReconciledCount",ROUND([Reconciled share]*[Case count],0),
+ "UnlinkedCount",[Unlinked],"SuccessRate",COALESCE([Success rate],0),
+ "CaseCount",[Case count],"ReconciledShare",COALESCE([Reconciled share],0),
  "DeltaPaise",ROUND([Settlement delta INR]*100,0),"RefundPaise",ROUND([Refund INR]*100,0),
- "DuplicateCount",[Duplicate rows],"RejectedCount",[Rejected rows],"IssueCount",[Issue count],
+ "DuplicateCount",[Duplicate rows],"RejectedCount",[Rejected rows],"IssueCount",COALESCE([Issue count],0),
  "ExposurePaise",ROUND([Exposure INR]*100,0),"UnallocatedPaise",ROUND([Unallocated INR]*100,0),
- "LossPaise",ROUND([Loss INR]*100,0),"RecoveryPaise",ROUND([Recovered INR]*100,0),"OpenCount",[Open issues])
+ "LossPaise",ROUND([Loss INR]*100,0),"RecoveryPaise",ROUND([Recovered INR]*100,0),
+ "OpenCount",COALESCE([Open issues],0),"ResolvedCount",COALESCE([Resolution count],0),
+ "RefundFlags",COALESCE([Refund flags],0),"RecoveryRate",[Recovery rate],"AcceptedRate",[Accepted rate],
+ "LoadMs",[Load ms],"FailedLoads",[Failed loads],"PipelineSuccess",[Pipeline success])
 ORDER BY Batches[batch]
 '@)
-    $map=@{AttemptCount='attempts';AttemptPaise='attempted';LinkedCount='linked';CaseCount='cases';ReconciledCount='reconciled';DeltaPaise='bankdelta';RefundPaise='refunds';DuplicateCount='duplicates';RejectedCount='rejected';IssueCount='issues';ExposurePaise='exposure';UnallocatedPaise='unallocated';LossPaise='loss';RecoveryPaise='recovered';OpenCount='unresolved'}
-    if(!$actual.Count -or $actual.Count -ne $reference.Count){throw 'Batch count mismatch'}
-    foreach($r in $actual){
-        $expected=@($reference | Where-Object batch -eq $r.batch)
-        if($expected.Count -ne 1){throw "Unknown batch $($r.batch)"}
-        foreach($k in $map.Keys){
-            if ($null -eq $r.$k -or [decimal]$r.$k -ne [decimal]$expected[0][$map[$k]]) {throw "Mismatch $($r.batch) $k"}
-        }
+    if (!$reference.Count) {throw 'No loaded SQL batches to verify'}
+    $metrics=@($reference[0].Table.Columns.ColumnName | Where-Object {$_ -ne 'batch'})
+    $ratios='SuccessRate','ReconciledShare','RecoveryRate','AcceptedRate','PipelineSuccess'
+    Assert-ReportValues $actual $reference 'batch' $metrics $ratios
+    # Failed attempts may exist without a corresponding successful batch.
+    $loads=@(Read-ReportSql @'
+SELECT 'all' LoadScope, SuccessfulLoads, FailedLoads,
+       CAST(SuccessfulLoads AS float)/NULLIF(SuccessfulLoads+FailedLoads,0) PipelineSuccess
+FROM (SELECT COUNT(*) SuccessfulLoads FROM audit.PipelineRuns) committed
+CROSS JOIN (SELECT COUNT(*) FailedLoads FROM audit.FailedLoads) failed
+'@)
+    $pipeline=@(Read-ReportDax $server @'
+EVALUATE ROW("LoadScope","all","SuccessfulLoads",[Successful loads],
+             "FailedLoads",[Failed loads],"PipelineSuccess",[Pipeline success])
+'@)
+    $loadMetrics='SuccessfulLoads','FailedLoads','PipelineSuccess'
+    Assert-ReportValues $pipeline $loads 'LoadScope' $loadMetrics @('PipelineSuccess')
+    # RANGE includes every tied reason in the cumulative numerator, just like the report.
+    $reasons=@(Read-ReportSql @'
+WITH causes AS (
+ SELECT COALESCE(NULLIF(cause,''),category) reason_group,SUM(exposure) amount
+ FROM analytics.Operations GROUP BY COALESCE(NULLIF(cause,''),category)
+)
+SELECT reason_group,amount ExposurePaise,
+ CAST(SUM(amount) OVER(ORDER BY amount DESC RANGE UNBOUNDED PRECEDING) AS float)
+ /NULLIF(SUM(amount) OVER(),0) ParetoShare FROM causes
+'@)
+    $ranked=@(Read-ReportDax $server @'
+EVALUATE SUMMARIZECOLUMNS(Issues[reason_group],
+ "ExposurePaise",ROUND([Exposure INR]*100,0),"ParetoShare",[Pareto share])
+ORDER BY [ExposurePaise] DESC
+'@)
+    Assert-ReportValues $ranked $reasons 'reason_group' @('ExposurePaise','ParetoShare') @('ParetoShare')
+    $out=[ordered]@{
+        imports=$imports; batches=$actual; reasons=$ranked; pipeline=$pipeline[0]
+        checks=$metrics.Count*$actual.Count+2*$ranked.Count+$loadMetrics.Count
     }
-    $out=[ordered]@{imports=$imports;batches=$actual;checks=$map.Count*$actual.Count}
     Write-Output "SQL and DAX agree on $($out.checks) values"
     $totals=Read-ReportSql 'SELECT department, COUNT(*) total, SUM(exposure) exposure FROM gold.ExceptionCases GROUP BY department'
     $out.roles=@()

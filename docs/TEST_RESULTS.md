@@ -27,7 +27,7 @@ Source-to-target count and sum verification covers events, orders, settlements a
 
 Fourteen analytical SELECT statements and the department summary procedure ran against LocalDB. Two queue-count queries returned 394 records for the sampled day. Both estimated plans used an index seek. The half-open range median was 0.206 ms vs 0.334 ms for LEFT on the date string over 20 warm executions. See artifacts/range.sqlplan and date_function.sqlplan. Small local measurements vary. Date strings should become typed columns before production migration. The initial [Windows CI run](https://github.com/mahe115/Reconcile360/actions/runs/50504359872) subsequently passed on the public snapshot.
 
-## Desktop and regression checks ? 21 December 2026
+## Desktop and regression checks · 21 December 2026
 
 - The corrected engine passed 904 tests in 30.76 seconds after assigning a fresh workspace temp directory. The first rerun could not access the default pytest temp directory. All 13 platform tests passed in 28.94 seconds with SQL enabled. Local evidence is in artifacts/engine-retest.xml and artifacts/desktop-suite.xml. Ruff checks passed. Both upstream worktrees stayed clean.
 - Microsoft schema validation passed for 78 project files, including 64 visuals. TOM round-tripped eight tables, six relationships and all six role filters. The initial embedded test inferred numeric columns as text. Explicit Power Query types fixed the resulting SUM failures. The final disposable copy used the original transformations after replacing SQL navigation with embedded synthetic rows from the corresponding views and tables. Its eight partitions refreshed in Desktop. The direct connector was then tested separately.
@@ -37,4 +37,16 @@ Fourteen analytical SELECT statements and the department summary procedure ran a
 
 ### Direct LocalDB import in Desktop
 
-Opened powerbi/Reconcile360.pbip and refreshed using Windows authentication against the dedicated Reconcile360DW warehouse. All eight partitions reached Ready and the Executive Overview rendered with 66.23% reconciled share. The first reference SQL query on the current project timed out at 30 seconds. After increasing the verifier?s read timeout to 120 seconds, the rerun passed. The independent check matched all eight Power Query expressions to model.bim, checked six relationships, evaluated 32 measures and matched 90 DAX results to SQL. All six role sessions passed on the direct import. The verifier now records the source match and refresh time per partition in artifacts/desktop-checks.json. A negative test confirmed that the embedded copy fails the direct-source check. All three report definition tests passed again.
+Opened powerbi/Reconcile360.pbip and refreshed using Windows authentication against the dedicated Reconcile360DW warehouse. All eight partitions reached Ready and the Executive Overview rendered with 66.23% reconciled share. The first reference SQL query on the current project timed out at 30 seconds. After increasing the SQL read timeout to 120 seconds, the rerun passed. The independent check matched all eight Power Query expressions to model.bim, checked six relationships, evaluated 32 measures and matched 90 DAX results to SQL. All six role sessions passed on the direct import. The verifier now records the source match and refresh time per partition in artifacts/desktop-checks.json. A negative test confirmed that the embedded copy fails the direct-source check. All three report definition tests passed again.
+
+### Expanded direct SQL checks
+
+On 21 December 2026 the current Desktop report passed 175 independent value comparisons and six department checks. Local evidence is in artifacts/desktop-checks.json. The 13 platform tests also passed in 4.76 seconds with SQL enabled, recorded in artifacts/desktop-expanded-suite.xml.
+
+|Scope|Comparisons|Coverage|
+|---|---:|---|
+|Six batches|144|24 metrics each, including linked and unlinked attempts, success and reconciliation rates, refunds, resolution counts, losses, recovery, accepted rows, failed attempts and load time|
+|14 reason groups|28|Exposure in paise and cumulative share with ties included|
+|Entire pipeline|3|Six successful loads, one failed attempt and 85.71% success across all attempts|
+
+The SQL reference aggregates each source separately before joining batches. Money and counts must match exactly. Rates use an absolute tolerance of 1e-10 and a missing denominator must leave the recovery rate blank. A separate synthetic check accepted correct rows and rejected five faults independently. These were a one-paise difference, a zero in place of a blank rate, a missing measure, a duplicate batch and a rate outside tolerance. The 175 comparisons exclude time-varying age and SLA metrics.

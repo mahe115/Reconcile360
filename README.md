@@ -16,7 +16,7 @@ Reconcile360 connects gateway events, settlement details and bank credits with s
 
 [![Executive Overview for the six synthetic batches](docs/screenshots/overview.png)](powerbi/README.md)
 
-Power BI Desktop rendered this test copy with embedded synthetic warehouse rows. [View all eight pages](powerbi/README.md#desktop-gallery). The current project also refreshed directly from LocalDB and passed all 90 SQL comparisons and six role checks.
+Power BI Desktop rendered this test copy with embedded synthetic warehouse rows. [View all eight pages](powerbi/README.md#desktop-gallery). The current project also refreshed directly from LocalDB and passed all 175 SQL comparisons and six role checks.
 
 ## Get the project
 
