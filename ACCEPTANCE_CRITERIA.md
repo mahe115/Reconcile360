@@ -31,8 +31,8 @@ Retain generator, indexed controller, queue, journal and shared scorer. Fixes re
 
 ## Platform acceptance
 PASS for synthetic source-to-target controls, SQL foreign keys, idempotence, rollback and retry, integer money, valid split and partial credits, excess refund alerts, ambiguous review, workflow guards, API and Excel. Evidence in docs/TEST_RESULTS.md and docs/warehouse_results.json.
-PASS for PBIR schema, SQL projections, model round trip, Desktop refresh with embedded synthetic rows, 90 DAX checks, six department roles, filter reset, navigation and eight screenshots. The initial hosted Windows run passed. PASS for direct Desktop refresh from LocalDB. All eight import queries matched the project, 175 DAX results matched SQL and six role checks passed again. New Docker and hosted jobs remain open. See docs/TEST_RESULTS.md.
+PASS for PBIR schema, SQL projections, model round trip, Desktop refresh with embedded synthetic rows, 90 DAX checks, six department roles, filter reset, navigation and eight screenshots. The initial hosted Windows run passed. PASS for direct Desktop refresh from LocalDB. All eight import queries matched the project, 175 DAX results matched SQL and six role checks passed again. Both the Windows test job and Linux Docker recreation job [passed on GitHub](https://github.com/mahe115/Reconcile360/actions/runs/50765974963). See docs/TEST_RESULTS.md.
 
 ## Analytics redesign
 
-PASS for the redesigned Desktop walkthrough, including eight rendered pages, 65 evaluated measures, 217 SQL comparisons, six role checks and 16 platform tests. The final detail screenshots used preselected synthetic filters. See docs/TEST_RESULTS.md for scope and limitations.
+PASS for the redesigned Desktop walkthrough, including eight rendered pages, 65 evaluated measures, 217 SQL comparisons, six role checks and 16 platform tests. The gallery uses preselected synthetic filters. A separate Desktop check exercised the synced slicer, reset and right-click navigation to all three detail pages. The updated suite passed all 17 platform tests with SQL enabled. See docs/TEST_RESULTS.md for scope and limitations.

@@ -1,5 +1,7 @@
 # Reconcile360
 
+[![Windows tests and Docker restart check](https://github.com/mahe115/Reconcile360/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mahe115/Reconcile360/actions/workflows/ci.yml)
+
 **Enterprise transaction reconciliation, revenue assurance and financial operations intelligence**
 
 Reconcile360 connects gateway events, settlement details and bank credits with synthetic order and fulfilment records. An operator can inspect a discrepancy, see its evidence and department, assign it and record the verified outcome. All example records are synthetic INR. The project uses no real customer records, bank credentials or paid calls.
@@ -7,7 +9,7 @@ Reconcile360 connects gateway events, settlement details and bank credits with s
 ## Review the project
 
 - [Excel management pack](excel/Reconcile360_MIS.xlsx) includes an interactive department selector and a category pivot. The snapshot contains all six batches.
-- [Power BI project](powerbi/Reconcile360.pbip) includes five analytical pages, three drill-through pages, synchronized batch filters, reset buttons and six operations roles. [Validation status and remaining Desktop steps](powerbi/README.md).
+- [Power BI project](powerbi/Reconcile360.pbip) includes five analytical pages, three drill-through pages, synchronized batch filters, reset buttons and six operations roles. [Refresh and inspect the report](powerbi/README.md#refresh-and-inspect).
 - [Executive findings](docs/EXECUTIVE_SUMMARY.md) explain the difference between potential exposure and verified loss.
 - [SQL analyses](database/analysis.sql), [architecture](ARCHITECTURE.md), [KPI definitions](docs/KPI_DICTIONARY.md), [data dictionary](docs/DATA_DICTIONARY.md), [rules](BUSINESS_RULES.md) and [interview guide](docs/INTERVIEW_GUIDE.md).
 - [Baseline acceptance](docs/baseline/BASELINE_ACCEPTANCE_REPORT.md), [platform results](docs/TEST_RESULTS.md) and [scope](PROJECT_SPEC.md).
@@ -17,6 +19,8 @@ Reconcile360 connects gateway events, settlement details and bank credits with s
 [![Executive Overview for the six synthetic batches](docs/screenshots/overview.png)](powerbi/README.md)
 
 Headlines change with the batch selection. On the six-batch snapshot, Treasury accounts for 67.7% of gross exposure, but Payments has the largest overdue queue. [Explore all eight pages](powerbi/README.md#desktop-gallery). The report passed 217 SQL comparisons and six role checks on a direct LocalDB refresh.
+
+**Opening Power BI for the first time?** Git includes the report definitions. The imported data stays on your machine. After loading the warehouse, open the PBIP, select **Home > Refresh**, wait for the cards to populate and save locally. [Troubleshoot blank cards](powerbi/README.md#blank-cards-after-opening).
 
 ## Get the project
 
@@ -72,7 +76,7 @@ The last two commands use installed Windows Excel. The first command alone produ
     & $python -m pytest tests/test_platform.py -q
     Remove-Item Env:R360_SQLITE
 
-Docker Compose is an optional SQLite API demo after engine restore. The [initial Windows CI run](https://github.com/mahe115/Reconcile360/actions/runs/50504359872) passed. The new Linux container check awaits execution. See [recovery and troubleshooting](docs/RUNBOOK.md).
+The [Docker demo](docs/RUNBOOK.md#docker-demo) runs the SQLite API after engine restore. [GitHub Actions](https://github.com/mahe115/Reconcile360/actions/runs/50765974963) verified Windows tests and a Linux container recreation using the same volume. LocalDB, Excel and Power BI Desktop have [separate local checks](docs/TEST_RESULTS.md).
 
 ## Attribution and project boundary
 

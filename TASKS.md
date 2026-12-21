@@ -21,5 +21,6 @@
 - [x] Test Desktop project links and default filters, and reject local Power BI caches in CI
 - [x] Docker and hosted CI definitions, local replay of test commands
 - [x] Confirm the initial hosted Windows workflow and repeat the local SQLite startup test
-- [ ] Run the new Docker job and updated Windows checks on an authorized runner
+- [x] Run the new Docker job and updated Windows checks on an authorized runner
+- [x] Replay batch selection, reset and all three redesigned drill-through paths in Desktop
 - [x] README, lineage, rules, measurements, runbook and interview guide

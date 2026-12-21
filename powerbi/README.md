@@ -12,6 +12,15 @@ Each page starts with a finding for the current selection. Read the headline fir
 - **Exception Operations** shows which open cases are past deadline, the money associated with them and each team's SLA performance. A closed case that breached SLA still affects compliance.
 - **Data Quality** separates repeated exports from rejected rows. Compare batch duration with received volume and failed attempts when investigating a slow run.
 
+## Blank cards after opening
+
+A fresh clone contains the queries, model and page layouts. Desktop stores the imported rows in a local `.pbi/cache.abf` file. Two copies of the project can therefore show different data even when they use the same SQL queries.
+
+1. Open the PBIP you plan to use for the demo. If you have a separate Walkthrough copy, refresh and save that copy.
+2. Check that the [six warehouse loads](../README.md#reproduce-from-a-fresh-checkout) have finished. Start the instance with `sqllocaldb start Reconcile360` and select **Home > Refresh**. Check the source below if Desktop asks for credentials.
+3. Wait until the refresh finishes. Clear the batch filter and check the totals below. Save locally, keeping the current project format, then close and reopen the same PBIP. Keep its local cache on that computer.
+4. If only one card is blank, check its denominator. For example, recovery rate is undefined when no loss has been recorded. If every page is blank, check the refresh error and [LocalDB connection](../docs/RUNBOOK.md#power-bi-and-the-localdb-instance).
+
 ## Refresh and inspect
 
 1. Run `sqllocaldb start Reconcile360`. The eight Power Query imports navigate to tables and views on `(localdb)\Reconcile360` in `Reconcile360DW`. Use current Windows credentials only for this project instance. Refresh all tables. No native SQL text or credentials are embedded.

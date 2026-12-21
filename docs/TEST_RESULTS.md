@@ -33,7 +33,7 @@ Fourteen analytical SELECT statements and the department summary procedure ran a
 - Microsoft schema validation passed for 78 project files, including 64 visuals. TOM round-tripped eight tables, six relationships and all six role filters. The initial embedded test inferred numeric columns as text. Explicit Power Query types fixed the resulting SUM failures. The final disposable copy used the original transformations after replacing SQL navigation with embedded synthetic rows from the corresponding views and tables. Its eight partitions refreshed in Desktop. The direct connector was then tested separately.
 - The live Desktop model had six active relationships and evaluated 32 measures. All 90 SQL comparisons passed across the six batches, including counts, exposure, unallocated amounts, settlement differences, loss and recovery. The read-only verifier saved artifacts/desktop-checks.json. Each role returned its own department and matched SQL counts and exposure. Billing saw 129 cases, Collections 14, Finance 146, Fulfilment 135, Payments 872 and Treasury 544. The other six fact tables returned zero rows in each role. The shared batch table remains visible.
 - Selecting dev_42_500 on Executive Overview synchronized to Transaction Reconciliation with 415 attempts and 347 linked. A prototype reset bookmark retained the selection. The final ClearAllSlicers action restored all batches. Verified right-click drill-through to the selected transaction, exception and merchant, and return navigation. The [gallery](../powerbi/README.md#desktop-gallery) shows the actual report canvas. The breach card and severity cells displayed conditional colors. Some long category labels are shortened in the chart axes. No resolutions existed in this snapshot.
-- The loopback SQLite demo passed two starts against the same disposable database. Both returned one development batch, 100 verdicts, 31,056,723 paise of engine exception exposure and 72 review cases. This checks the application independently of Docker. Docker was unavailable locally. The new Linux Compose job and updated Windows tests have not run on GitHub. The successful hosted run applies to the initial commit only.
+- The loopback SQLite demo passed two starts against the same disposable database. Both returned one development batch, 100 verdicts, 31,056,723 paise of engine exception exposure and 72 review cases. This checks the application independently of Docker. Docker was unavailable locally. The subsequent hosted checks are recorded below.
 
 ### Direct LocalDB import in Desktop
 
@@ -55,6 +55,24 @@ The SQL reference aggregates each source separately before joining batches. Mone
 
 The final walkthrough copy refreshed directly from the eight SQL imports. All six active relationships, 65 DAX measures and six restricted role sessions passed the local verifier. All 217 comparisons matched SQL. This includes 31 metrics per batch, two metrics for each of 14 reasons, and three overall pipeline metrics. The seven additions per batch cover link rate, received rows, accepted rows, repeat rate, unresolved overdue count, overdue exposure and overdue share. For time-dependent checks, the SQL reference uses the Issues partition refresh timestamp. A deadline crossing during import can require a fresh comparison.
 
-The [gallery](../powerbi/README.md#desktop-gallery) shows all eight redesigned pages rendered in Desktop. A separate copy had three synthetic detail filters preselected for visual review. The drill-through bindings, source fields and return buttons were checked statically. The redesign review did not replay the full right-click sequence. Long IDs can truncate in the ranked tables. Their detail views show the full selected identifier.
+The [gallery](../powerbi/README.md#desktop-gallery) shows all eight redesigned pages rendered in Desktop. A separate copy had three synthetic detail filters preselected for visual review. The tests verify drill-through bindings, source fields and return buttons. The separate interaction checks below used the report menus. Long IDs can truncate in the ranked tables. Their detail views show the full selected identifier.
 
 All 16 platform tests passed with SQL enabled. The report generator validated 113 schema-backed files including 99 visuals. Tests check filter synchronization, headline bindings, ranked tables, field references, non-overlapping layouts, accessibility labels, row filters and desktop pipe parsing. The first SQL run could not locate the instance that Desktop started. The adapter now verifies the dedicated master database path when using that instance's pipe. Local evidence is in artifacts/analytics-suite.xml and artifacts/desktop-checks.json.
+
+## Release verification
+
+The [hosted run for d2ea349](https://github.com/mahe115/Reconcile360/actions/runs/50765974963) passed both jobs. Windows restored the patched engine and ran the engine suite, portable platform tests and lint. Linux built the Compose demo, checked the API, recreated the container with the same volume and checked the API again. Both starts returned one development batch, 100 decisions and 72 review cases. See the [Docker commands](RUNBOOK.md#docker-demo).
+
+The local SQL-enabled suite passed all 17 tests after adding project-link checks. Ruff passed. Excel recalculated six KPI checks and the department selector. The Desktop verifier matched all eight imports, 217 SQL values and six roles. Local evidence is in `artifacts/release-final-tests.xml` and `artifacts/desktop-checks.json`.
+
+### Desktop interaction checks
+
+The release copy used the six-batch local snapshot. Selecting `dev_42_500` on Executive Overview followed through all five visible pages. Transaction Reconciliation showed 415 attempts with 347 linked and 68 unlinked. Ctrl-clicking **Reset batch** restored **All** and a 66.23% reconciliation rate.
+
+With all batches selected, right-click each table entry and choose **Drill through**. Each detail page showed the selected record. Ctrl-clicking **Back** returned to its source page.
+
+| Source page | Selected record | Observed detail |
+|---|---|---|
+| Executive Overview | `M5` | 1,137 attempts, 951 linked and 186 unlinked |
+| Transaction Reconciliation | `large_9041_10000_evt_PZeoae0CVIRHzX` | Processed and linked UPI payment for ₹6,00,014.88, merchant M4 |
+| Exception Operations | `large_9041_10000_1_order_koULQKo5SiP88f` | High-severity duplicate payment in Detected state, zero recorded loss |

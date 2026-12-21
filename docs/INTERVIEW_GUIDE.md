@@ -9,7 +9,18 @@ I built a synthetic revenue assurance workflow to connect SQL, reconciliation an
 1. Open the Excel pack. Change department and compare the selector with the pivot. Show why suspected exposure, unattributed refunds, loss and recovery are separate.
 2. In database/analysis.sql choose settlement differences. Explain the grouped UTR join. Show a payment with multiple refunds and why joining raw refunds to all settlement lines inflates gross.
 3. Pick a case ID from the API. Read its source reference, action in analytics.Operations and transition history. Demonstrate resolution using tests/test_platform.py rather than making up outcomes in the management pack.
-4. Show docs/warehouse_results.json and the original vs corrected test runs. Explain what the synthetic score cannot prove. Walk through the Power BI source project and remaining checks candidly.
+4. Select `dev_42_500` on Executive Overview. Switch to Transaction Reconciliation and explain how 415 attempts split into 347 linked and 68 unlinked. Ctrl-click **Reset batch** and show the return to 13,884 attempts. Drill through from an exception to its evidence.
+5. Show [warehouse results](warehouse_results.json) and the [test history](TEST_RESULTS.md). Explain why synthetic case accuracy alone cannot predict performance on a new gateway.
+
+## Commits worth walking through
+
+| Interview question | Change to show | Evidence to discuss |
+|---|---|---|
+| What happens when the API restarts? | [Run the fixture as an unprivileged user](https://github.com/mahe115/Reconcile360/commit/03d12f9) | The Compose job recreates the container with its volume intact. Both runs must return one batch, 100 decisions and 72 review cases. |
+| How do you know which data the dashboard used? | [Check the live import expressions](https://github.com/mahe115/Reconcile360/commit/af3442a) | The verifier compares all eight queries with the project. An embedded test fixture cannot pass the direct SQL check. |
+| How do you avoid double counting? | [Compare DAX with SQL](https://github.com/mahe115/Reconcile360/commit/ca66b0a) | Aggregate each source separately before joining by batch. Reconcile money in paise and compare ratios with a tolerance. |
+| What decision does the report support? | [Redesign the investigation pages](https://github.com/mahe115/Reconcile360/commit/d2ea349) | Treasury leads on exposure. Payments has the largest overdue queue. Explain which team to contact for each question. |
+| Why can a new checkout show blank cards? | [Check project links and exclude local caches](https://github.com/mahe115/Reconcile360/commit/3661edc) | The project describes how to import data. Show [how to refresh and reopen it](../powerbi/README.md#blank-cards-after-opening). |
 
 ## Questions to expect
 
