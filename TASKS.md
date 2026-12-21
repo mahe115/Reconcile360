@@ -15,7 +15,7 @@
 - [x] Power BI file definitions, schema validation, TMDL and SQL checks
 - [x] Desktop synthetic copy refresh, DAX totals, three drill-through paths and visual review
 - [x] Power BI conditional formatting, built-in batch reset, role validation and verified screenshots
-- [ ] Direct Desktop SQL connector refresh after Windows authentication
+- [x] Direct Desktop refresh and verification of all eight LocalDB imports with Windows authentication
 - [x] Docker and hosted CI definitions, local replay of test commands
 - [x] Confirm the initial hosted Windows workflow and repeat the local SQLite startup test
 - [ ] Run the new Docker job and updated Windows checks on an authorized runner

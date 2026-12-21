@@ -1,5 +1,5 @@
 # Read-only comparison of the open Reconcile360 Desktop model with its warehouse.
-param([ValidateRange(1,65535)][int]$Port, [switch]$MetadataOnly)
+param([ValidateRange(1,65535)][int]$Port, [switch]$MetadataOnly, [switch]$RequireSqlSource)
 $ErrorActionPreference='Stop'
 if (!$Port) {
     $windows = @(Get-Process PBIDesktop | Where-Object MainWindowTitle -Like 'Reconcile360*')
@@ -35,6 +35,7 @@ function Read-ReportDax($server,[string]$query) {
 }
 function Read-ReportSql([string]$query) {
     $cmd=$sql.CreateCommand()
+    $cmd.CommandTimeout=120
     $cmd.CommandText=$query
     $table=New-Object System.Data.DataTable
     $reader=$cmd.ExecuteReader()
@@ -50,6 +51,17 @@ try {
     $model=$server.Databases[0].Model
     if($model.Tables.Count -ne 8 -or $model.Roles.Count -ne 6 -or !$model.Tables.Find('Issues')) {throw 'Expected the Reconcile360 model with six operations roles'}
     $spec=(Get-Content powerbi/Reconcile360.SemanticModel/model.bim -Raw -Encoding UTF8 | ConvertFrom-Json).model
+    $imports=@(foreach ($table in $spec.tables) {
+        $partitions=$model.Tables.Find($table.name).Partitions
+        if ($partitions.Count -ne 1) {throw "Unexpected partition count for $($table.name)"}
+        $partition=$partitions[0]
+        $expected=$table.partitions[0].source.expression.Trim().Replace("`r","")
+        $actual=$partition.Source.Expression.Trim().Replace("`r","")
+        $matchesSql=$actual -ceq $expected -and $actual.Contains('Sql.Database("(localdb)\Reconcile360", "Reconcile360DW")')
+        if ($RequireSqlSource -and !$matchesSql) {throw "Expected the project SQL query for $($table.name)"}
+        [ordered]@{table=$table.name;matchesSql=$matchesSql;refreshed=$partition.RefreshedTime.ToString('o')}
+    })
+    if ($RequireSqlSource) {Write-Output "Matched $($imports.Count) SQL imports to the project definition"}
     foreach ($link in $spec.relationships) {
         $live=$model.Relationships.Find($link.name)
         if (!$live.IsActive -or $live.FromTable.Name -ne $link.fromTable -or
@@ -105,7 +117,7 @@ ORDER BY Batches[batch]
             if ($null -eq $r.$k -or [decimal]$r.$k -ne [decimal]$expected[0][$map[$k]]) {throw "Mismatch $($r.batch) $k"}
         }
     }
-    $out=[ordered]@{batches=$actual;checks=$map.Count*$actual.Count}
+    $out=[ordered]@{imports=$imports;batches=$actual;checks=$map.Count*$actual.Count}
     Write-Output "SQL and DAX agree on $($out.checks) values"
     $totals=Read-ReportSql 'SELECT department, COUNT(*) total, SUM(exposure) exposure FROM gold.ExceptionCases GROUP BY department'
     $out.roles=@()

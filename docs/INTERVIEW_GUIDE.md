@@ -2,7 +2,7 @@
 
 ## A 60-second walkthrough
 
-I built a synthetic revenue assurance workflow to connect SQL, reconciliation and BI. A payment confirmation alone does not show that settlement reached the bank. I first reproduced an MIT-licensed Python engine, then found cases where malformed exports could be trusted and added validation and regression tests. My extension stores batch evidence in SQL Server, adds commercial checks and supports investigation through a local API. The Excel summary reconciles to SQL. I tested a Power BI Desktop copy with synthetic rows from the warehouse. All 90 batch checks matched SQL, and six roles restricted access to their department. Direct SQL refresh in Desktop still needs authentication.
+I built a synthetic revenue assurance workflow to connect SQL, reconciliation and BI. A payment confirmation alone does not show that settlement reached the bank. I first reproduced an MIT-licensed Python engine, then found cases where malformed exports could be trusted and added validation and regression tests. My extension stores batch evidence in SQL Server, adds commercial checks and supports investigation through a local API. The Excel summary reconciles to SQL. I refreshed Power BI Desktop directly from the synthetic SQL warehouse. All 90 batch checks matched SQL. I tested six roles and confirmed that each saw only its department?s cases and shared batch metadata.
 
 ## Demonstration sequence
 
